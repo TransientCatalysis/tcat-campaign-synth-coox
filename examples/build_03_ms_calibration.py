@@ -106,9 +106,9 @@ plt.tight_layout()
 """)
 
 nb.md("""
-Three things in the raw signal are not chemistry. The **helium** rate rises and falls by
-a few per cent although the helium fraction barely changes: that is the gain of the
-(invented) analyser drifting. The **CO** channel carries a fragment of CO2. The **CO2**
+Three things in the raw signal are not chemistry. The **helium** rate swings by about a
+tenth of its mean although the helium fraction changes by about a fiftieth: that is the
+gain of the (invented) analyser drifting. The **CO** channel carries a fragment of CO2. The **CO2**
 channel sits on a background that follows CO. The calibration has to remove all three.
 """)
 
@@ -194,7 +194,7 @@ nb.md("""
 calibrated CO2 about the exact trace is the scatter Poisson counts predict, in every run,
 and the mean error is within a few standard errors of zero.
 
-**The drift is gone.** The helium rate moved by a few per cent; the helium fraction
+**The drift is gone.** The helium rate wandered with the gain; the helium fraction
 follows the exact one. That is the internal standard doing its job.
 
 **One systematic remains, and it is small.** The closure sums the raw m/z 44 rate,
@@ -210,10 +210,12 @@ above is computed in this notebook from the invented instrument, not read from t
 nb.code("""
 drift = counts["he_cps"].rolling(40, center=True).mean().dropna()
 he_rate_swing = (drift.max() - drift.min()) / drift.mean()
+he_fraction_swing = (x["he_frac"].max() - x["he_frac"].min()) / x["he_frac"].mean()
 closure_bias = f["CO->CO2"] * response["CO"] * x["co_frac"].max() / response["CO2"]
 ratio = agreement["CO2 scatter / counting noise"]
 worst_mean = agreement["CO2 mean error / its standard error"].abs().max()
-print(f"helium rate swing {he_rate_swing:.3f} of its mean; largest closure bias {closure_bias:.1e} (relative)")
+print(f"helium rate swing {he_rate_swing:.3f} of its mean, helium fraction swing {he_fraction_swing:.3f}; "
+      f"largest closure bias {closure_bias:.1e} (relative)")
 print(f"CO2 scatter / counting noise between {ratio.min():.3f} and {ratio.max():.3f}; "
       f"largest mean error {worst_mean:.2f} standard errors")
 S.claim("largest CO2 rms error over the six runs (mole fraction)", agreement["CO2 rms error"].max(), 0.0, 1.5e-5)
@@ -221,7 +223,8 @@ S.claim("smallest CO2 scatter / counting noise", ratio.min(), 0.95, 1.05)
 S.claim("largest CO2 scatter / counting noise", ratio.max(), 0.95, 1.05)
 S.claim("largest CO2 mean error (standard errors)", worst_mean, 0.0, 3.0)
 S.claim("largest relative rms error of the CO fraction", agreement["CO rms error (relative)"].max(), 0.0, 0.007)
-S.claim("swing of the helium count rate (fraction of its mean)", he_rate_swing, 0.08, 0.12)
+S.claim("swing of the helium count rate (fraction of its mean)", he_rate_swing, 0.10, 0.13)
+S.claim("swing of the exact helium fraction (fraction of its mean)", he_fraction_swing, 0.015, 0.03)
 S.claim("largest relative closure bias", closure_bias, 0.0, 2.5e-5)
 """)
 
