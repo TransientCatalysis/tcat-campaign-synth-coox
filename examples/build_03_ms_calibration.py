@@ -160,9 +160,10 @@ for (T, run), aid in conc.items():
         "He rms error (relative)": (got["he_frac"] - x["he_frac"]).std() / x["he_frac"].mean(),
     })
 agreement = pd.DataFrame(rows).set_index("run")
-agreement.style.format({"CO2 rms error": "{:.2e}", "CO2 mean error / its standard error": "{:+.2f}",
-                        "CO2 scatter / counting noise": "{:.3f}", "CO rms error (relative)": "{:.2e}",
-                        "O2 rms error (relative)": "{:.2e}", "He rms error (relative)": "{:.2e}"})
+shown = agreement.copy()
+for column in shown.columns.drop("points"):
+    shown[column] = shown[column].map("{:.3g}".format)
+shown
 """)
 
 nb.code("""
