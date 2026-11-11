@@ -13,61 +13,61 @@
       "name": "tcat-kinetics",
       "kind": "library",
       "version": "0.1.0",
-      "digest": "d709568f"
+      "digest": "6f411cc8"
     },
     {
       "name": "tcat-spectra",
       "kind": "library",
       "version": "0.1.0",
-      "digest": "e2b814e4"
+      "digest": "d6cdb828"
     },
     {
       "name": "tcat-spec",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "7d1c779b"
+      "digest": "c71b275c"
     },
     {
       "name": "tcat-ingest",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "dfb939c8"
+      "digest": "a36cb989"
     },
     {
       "name": "tcat-calibrate-ms",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "9225bc3e"
+      "digest": "58a54001"
     },
     {
       "name": "tcat-calibrate-ir",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "539b949e"
+      "digest": "eba6af6c"
     },
     {
       "name": "tcat-peaks-ir",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "8a3d789a"
+      "digest": "e53c9e9d"
     },
     {
       "name": "tcat-fit",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "276974b4"
+      "digest": "09291255"
     },
     {
       "name": "tcat-reduce",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "78650d4b"
+      "digest": "0a4eaf19"
     },
     {
       "name": "tcat-design",
       "kind": "tool",
-      "version": "0.2.0",
-      "digest": "e114b138"
+      "version": "0.3.0",
+      "digest": "21672671"
     }
   ],
   "artifacts": [
