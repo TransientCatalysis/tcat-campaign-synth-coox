@@ -1,8 +1,8 @@
 {
   "schema_version": "0.3.0",
   "campaign_id": "tcat-campaign-synth-coox",
-  "title": "Worked example: calibrate, fit, design and reduce a three-step CO-oxidation model on synthetic PRBS data",
-  "description": "A worked example on synthetic data only. Combines the data spoke tcat-data-synth-coox (six PRBS CO-oxidation runs simulated from a known three-step model, as mole fractions and as raw mass-spectrometer counts from an invented instrument) with the tools tcat-spec, tcat-ingest, tcat-calibrate-ms, tcat-fit, tcat-reduce and tcat-design, and checks what they report against the recorded truth. It serves no milestone: it is the public front door to the toolchain.",
+  "title": "Worked example: calibrate, fit, design and reduce a three-step CO-oxidation model on synthetic PRBS data, with transient IR",
+  "description": "A worked example on synthetic data only. Combines the data spoke tcat-data-synth-coox (six PRBS CO-oxidation runs simulated from a known three-step model, as mole fractions, as raw mass-spectrometer counts and, for two runs, as transient IR spectra, the instruments invented) with the tools tcat-spec, tcat-ingest, tcat-calibrate-ms, tcat-calibrate-ir, tcat-peaks-ir, tcat-fit, tcat-reduce and tcat-design, and checks what they report against the recorded truth. It serves no milestone: it is the public front door to the toolchain.",
   "status": "active",
   "maturity": {
     "rung": "sandbox"
@@ -14,6 +14,12 @@
       "kind": "library",
       "version": "0.1.0",
       "digest": "d709568f"
+    },
+    {
+      "name": "tcat-spectra",
+      "kind": "library",
+      "version": "0.1.0",
+      "digest": "e2b814e4"
     },
     {
       "name": "tcat-spec",
@@ -32,6 +38,18 @@
       "kind": "tool",
       "version": "0.1.0",
       "digest": "9225bc3e"
+    },
+    {
+      "name": "tcat-calibrate-ir",
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "539b949e"
+    },
+    {
+      "name": "tcat-peaks-ir",
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "8a3d789a"
     },
     {
       "name": "tcat-fit",
@@ -67,6 +85,11 @@
       "ref": "examples/03_ms_calibration.ipynb (this repository)",
       "kind": "external",
       "role": "Raw mass-spectrometer counts ingested, calibrated to mole fractions with tcat-calibrate-ms and compared against the exact fractions they were generated from; the two runs at 450 K fitted from the calibrated traces."
+    },
+    {
+      "ref": "examples/04_ir.ipynb (this repository)",
+      "kind": "external",
+      "role": "Transient IR spectra of the two runs at 450 K taken to absorbance and to band areas with tcat-calibrate-ir, the band list from tcat-peaks-ir and from a hand-registered hypothesis; the recovered band area compared with the simulated CO* coverage."
     }
   ],
   "notes": "Synthetic data only; nothing here is a measurement. Manifest and lockfile: `tcat-campaign pin .` records the installed tool identities, `tcat-campaign check .` enforces them."

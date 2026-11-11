@@ -5,9 +5,12 @@
 # discopt-mkm is third-party and pinned to a commit: its current head needs Python 3.12.
 git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f
 git+https://github.com/TransientCatalysis/tcat-kinetics.git@main#egg=tcat-kinetics[fit]
+git+https://github.com/TransientCatalysis/tcat-spectra.git@main#egg=tcat-spectra[fit]
 git+https://github.com/TransientCatalysis/tcat-spec.git@main
 git+https://github.com/TransientCatalysis/tcat-ingest.git@main
 git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@main#egg=tcat-calibrate-ms[fit]
+git+https://github.com/TransientCatalysis/tcat-calibrate-ir.git@main#egg=tcat-calibrate-ir[fit]
+git+https://github.com/TransientCatalysis/tcat-peaks-ir.git@main#egg=tcat-peaks-ir[fit]
 git+https://github.com/TransientCatalysis/tcat-fit.git@main#egg=tcat-fit[fit]
 git+https://github.com/TransientCatalysis/tcat-reduce.git@main#egg=tcat-reduce[fit]
 git+https://github.com/TransientCatalysis/tcat-design.git@main#egg=tcat-design[fit]

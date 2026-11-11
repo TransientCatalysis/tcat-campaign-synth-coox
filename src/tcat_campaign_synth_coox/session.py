@@ -170,6 +170,46 @@ class Session(ClaimRegister):
         out.insert(4, "he_frac", 1.0 - out["co_frac"] - out["o2_frac"] - out["co2_frac"])
         return out
 
+    # -- the transient IR layer (notebook 4) -------------------------------------------
+    def ingest_ir(self, temperature_K: int, run: str) -> str:
+        """The spectral container into the store. `ir-spectra` is the converter's name in
+        the hub's registry; `tcat-ingest` copies the container and hashes that name."""
+        manifest = self.data / "manifests" / f"synth-coox-{temperature_K}k-{run}-ir.json"
+        return self.run("tcat-ingest", "--manifest", manifest, *params(converter="ir-spectra"))
+
+    def ir_reference(self) -> str:
+        """The reference-spectrum calibration the IR datasets were generated against."""
+        name = self.truth()["infrared"]["reference_calibration"]
+        return self.deposit(self.data / "calibrations" / f"{name}.json")
+
+    def absorbance(self, canon_id: str, reference_id: str) -> str:
+        return self.run("tcat-calibrate-ir", *inputs([canon_id, reference_id]),
+                        *params(sensor_model="ir-absorbance"))
+
+    def peaks(self, absorbance_id: str, **overrides) -> str:
+        return self.run("tcat-peaks-ir", "--in", absorbance_id,
+                        *params(method="pca-saliency", **overrides))
+
+    def band_spec(self) -> str:
+        """The band hypothesis this campaign registers by hand."""
+        return self.run("tcat-spec", "--spec", HERE / "specs" / "ir-band-linear-co.json")
+
+    def band_areas(self, absorbance_id: str, spec_id: str, **overrides) -> str:
+        return self.run("tcat-calibrate-ir", *inputs([absorbance_id, spec_id]),
+                        *params(sensor_model="ir-band-area", **overrides))
+
+    def spectra(self, artifact_id: str):
+        """The 2-D container of an IR artifact: wavenumber, values[frame, wavenumber], attrs."""
+        from tcat_spectra.container import find_spectra_file, read_spectra
+        return read_spectra(find_spectra_file(self.path(artifact_id)))
+
+    def ir_truth(self, temperature_K: int, run: str):
+        """Per frame: its time, the CO* coverage and the band area the spectra were
+        generated with. A real campaign has no such table."""
+        import pandas as pd
+        return pd.read_csv(self.data / "truth" / "ir-frames"
+                           / f"synth-coox-{temperature_K}k-{run}-ir.csv")
+
     def fit(self, spec_id: str, conc_ids, *, multistart=8, **overrides) -> str:
         return self.run("tcat-fit", "--in", spec_id, *inputs(conc_ids),
                         "--multistart", multistart, *params(**overrides))

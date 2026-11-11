@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.9.0",
+  "spec_id": "ir-band-linear-co",
+  "family": "other",
+  "name": "One pseudo-Voigt band for linearly adsorbed CO",
+  "description": "A band hypothesis written by hand, in the manner of a literature assignment: one band of linearly adsorbed CO, somewhere between 2050 and 2090 cm-1, between 8 and 60 cm-1 wide. tcat-calibrate-ir fits it to each frame; the centre and width it finds are results, not inputs.",
+  "parameter_transform": "none",
+  "free_parameters": [
+    {"name": "mu_2070", "units": "cm-1", "bounds": [2050.0, 2090.0]},
+    {"name": "h_2070", "units": "1", "bounds": [0.0, 0.5]},
+    {"name": "w_2070", "units": "cm-1", "bounds": [8.0, 60.0]}
+  ],
+  "reaction_system": "CO oxidation",
+  "access_status": "public",
+  "license": "CC-BY-4.0",
+  "notes": "For the SYNTHETIC transient IR datasets of tcat-data-synth-coox. The anchor is deliberately not the value the data was generated with. Packing order [centres, heights, fwhms], as tcat-spectra reads it.",
+  "extensions": {
+    "bands": [{"anchor_cm1": 2070.0}],
+    "lineshape": {"profile": "pseudo_voigt", "eta": 0.5}
+  }
+}
