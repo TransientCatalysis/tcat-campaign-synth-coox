@@ -7,7 +7,7 @@ git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc3190
 git+https://github.com/TransientCatalysis/tcat-kinetics.git@main#egg=tcat-kinetics[fit]
 git+https://github.com/TransientCatalysis/tcat-spec.git@main
 git+https://github.com/TransientCatalysis/tcat-ingest.git@main
-git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@main
+git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@main#egg=tcat-calibrate-ms[fit]
 git+https://github.com/TransientCatalysis/tcat-fit.git@main#egg=tcat-fit[fit]
 git+https://github.com/TransientCatalysis/tcat-reduce.git@main#egg=tcat-reduce[fit]
 git+https://github.com/TransientCatalysis/tcat-design.git@main#egg=tcat-design[fit]
