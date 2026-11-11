@@ -11,27 +11,39 @@
     "tcat-data-synth-coox",
     {
       "name": "tcat-kinetics",
-      "kind": "library"
+      "kind": "library",
+      "version": "0.1.0",
+      "digest": "2980a08a"
     },
     {
       "name": "tcat-spec",
-      "kind": "tool"
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "297778ec"
     },
     {
       "name": "tcat-ingest",
-      "kind": "tool"
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "dd7adbb3"
     },
     {
       "name": "tcat-fit",
-      "kind": "tool"
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "0ff7abcd"
     },
     {
       "name": "tcat-reduce",
-      "kind": "tool"
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "4b3a8a51"
     },
     {
       "name": "tcat-design",
-      "kind": "tool"
+      "kind": "tool",
+      "version": "0.2.0",
+      "digest": "59b6663a"
     }
   ],
   "artifacts": [
