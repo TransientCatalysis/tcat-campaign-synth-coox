@@ -61,10 +61,11 @@ ladder
 """)
 
 nb.code("""
-print(rr["derivation"])
+accepted = ladder[ladder["verdict"] == "accepted"]
+n_parent = len(S.document(spec, "model-spec.json")["free_parameters"])
+print("accepted:", ", ".join(accepted["move"]) or "nothing")
 print("stopped because:", rr["stop_reason"])
-print("free constants:", len(S.document(spec, "model-spec.json")["free_parameters"]),
-      "->", rr["child_n_free_constants"])
+print("free constants:", n_parent, "->", n_parent - len(accepted))
 """)
 
 nb.md("""
@@ -78,14 +79,17 @@ is also true of the model: oxygen is consumed as fast as it lands.
 One honest note. The equilibrated-adsorption candidate is the physically expected answer,
 and its refit can fail to start: from a clean surface the equilibrated form can settle on
 the oxygen-covered branch of this bistable model. When that happens the ladder records the
-candidate as failed and moves on. The table above shows what happened in this run.
+candidate as `refit-failed` and moves on. The table above shows what happened in this run.
+
+Note that the report's `child_spec_id` names the LAST child tried, including a rejected
+one, so the count of free constants is taken here from the accepted rows.
 """)
 
 nb.code("""
 proposed_first = ladder.sort_values("sensitivity").iloc[0]["move"]
-n_parent = len(S.document(spec, "model-spec.json")["free_parameters"])
 print("least-resisted move:", proposed_first)
-S.claim("free constants removed by the accepted limits", n_parent - rr["child_n_free_constants"], 1, 4)
+S.claim("limits accepted by the ladder", len(accepted), 1, 2)
+assert "vanish(O*)" in set(accepted["move"]), accepted
 assert proposed_first.startswith("equilibrate(1"), proposed_first
 """)
 
