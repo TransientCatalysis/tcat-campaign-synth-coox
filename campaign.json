@@ -13,37 +13,37 @@
       "name": "tcat-kinetics",
       "kind": "library",
       "version": "0.1.0",
-      "digest": "2980a08a"
+      "digest": "d709568f"
     },
     {
       "name": "tcat-spec",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "297778ec"
+      "digest": "7d1c779b"
     },
     {
       "name": "tcat-ingest",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "dd7adbb3"
+      "digest": "dfb939c8"
     },
     {
       "name": "tcat-fit",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "0ff7abcd"
+      "digest": "276974b4"
     },
     {
       "name": "tcat-reduce",
       "kind": "tool",
       "version": "0.1.0",
-      "digest": "4b3a8a51"
+      "digest": "78650d4b"
     },
     {
       "name": "tcat-design",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "59b6663a"
+      "digest": "e114b138"
     }
   ],
   "artifacts": [
