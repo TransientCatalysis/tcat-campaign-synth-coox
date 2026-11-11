@@ -78,6 +78,20 @@ class Session(ClaimRegister):
         print(f"git_sha  {tool.get('git_sha')}")
         return record
 
+    def identity(self, artifact_id: str) -> dict:
+        """Like `provenance`, with the tool's full identity `<version>+<digest8>` and the
+        repository that implements it, which is what a pin in campaign.json names. Two
+        repositories implement the declared tool `tcat-calibrate` (MS and IR), so the
+        declared name alone does not say which code ran."""
+        from tcat_tool.sdk.store.local import LocalStore
+        record = LocalStore(self.store).provenance(artifact_id)
+        tool = record.get("tool", {})
+        print(f"artifact {artifact_id}")
+        print(f"tool     {tool.get('name')} {tool.get('version')}+{tool.get('source_digest', '')[:8]}"
+              f" ({tool.get('spoke')})")
+        print(f"git_sha  {tool.get('git_sha')}")
+        return record
+
     # -- the recipe ----------------------------------------------------------------
     def truth(self) -> dict:
         """The constants the data was simulated from. A real campaign has no such file."""
@@ -98,6 +112,63 @@ class Session(ClaimRegister):
         import pandas as pd
         (csv,) = self.path(artifact_id).glob("*.csv")
         return pd.read_csv(csv)
+
+    # -- the raw MS layer (notebook 3) -----------------------------------------------
+    def deposit(self, record: Path) -> str:
+        """Put a calibration record from the data spoke into the store, under its own id.
+
+        A deposit, not a tool run: no tool mints a calibration, so whoever owns the
+        instrument places the record in the store once. The provenance says so
+        (`conforming: false`), and nothing is computed here.
+        """
+        from tcat_tool.sdk.store.local import LocalStore
+        document = json.loads(Path(record).read_text())
+        artifact_id = document["calibration_id"]
+        local = LocalStore(self.store)
+        if not local.exists(artifact_id):
+            with local.staging() as workdir:
+                (Path(workdir) / "calibration.json").write_text(json.dumps(document, indent=2) + "\n")
+                (Path(workdir) / "provenance.json").write_text(json.dumps({
+                    "artifact_id": artifact_id,
+                    "tool": {"name": "manual-deposit", "version": "0.1.0", "git_sha": "unknown",
+                             "conforming": False},
+                    "inputs": [], "parameters": {"source": Path(record).name},
+                    "data_schema_version": document["schema_version"],
+                    "autonomy_level": "A0", "durability": "durable",
+                    "created_at": document["entries"][0]["valid_from"],
+                    "notes": "Deposited from the data spoke's record by the campaign session.",
+                }, indent=2) + "\n")
+                local.put(Path(workdir), artifact_id, durability="durable")
+        return artifact_id
+
+    def ms_calibrations(self) -> tuple[str, str]:
+        """The sensitivity and cracking records the raw layer was generated with."""
+        ids = self.truth()["mass_spectrometer"]["calibrations"]
+        return tuple(self.deposit(self.data / "calibrations" / f"{ids[kind]}.json")
+                     for kind in ("ms_sensitivity", "ms_fragmentation"))
+
+    def ingest_raw(self, temperature_K: int, run: str) -> str:
+        manifest = self.data / "manifests" / f"synth-coox-{temperature_K}k-{run}-ms-raw.json"
+        return self.run("tcat-ingest", "--manifest", manifest, "--converter", "csv")
+
+    def calibrate_ms(self, raw_id: str, sensitivity_id: str, fragmentation_id: str) -> str:
+        return self.run("tcat-calibrate-ms", *inputs([raw_id, sensitivity_id, fragmentation_id]),
+                        "--sensor-model", "ms-relative-closure")
+
+    def exact(self, temperature_K: int, run: str):
+        """The mole fractions the raw layer was generated from, and the coverages.
+
+        CO and O2 are the exact forcing of the canonical file; CO2 and the coverages
+        are the noise-free trajectory. A real campaign has no such table.
+        """
+        import pandas as pd
+        name = f"synth-coox-{temperature_K}k-{run}"
+        feed = pd.read_csv(self.data / "canonical" / f"{name}.csv")
+        out = pd.read_csv(self.data / "truth" / "trajectories" / f"{name}.csv")
+        out.insert(1, "co_frac", feed["co_frac"])
+        out.insert(2, "o2_frac", feed["o2_frac"])
+        out.insert(4, "he_frac", 1.0 - out["co_frac"] - out["o2_frac"] - out["co2_frac"])
+        return out
 
     def fit(self, spec_id: str, conc_ids, *, multistart=8, **overrides) -> str:
         return self.run("tcat-fit", "--in", spec_id, *inputs(conc_ids),

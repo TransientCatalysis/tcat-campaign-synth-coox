@@ -1,8 +1,8 @@
 {
   "schema_version": "0.3.0",
   "campaign_id": "tcat-campaign-synth-coox",
-  "title": "Worked example: fit, design and reduce a three-step CO-oxidation model on synthetic PRBS data",
-  "description": "A worked example on synthetic data only. Combines the data spoke tcat-data-synth-coox (six PRBS CO-oxidation runs simulated from a known three-step model) with the tools tcat-spec, tcat-ingest, tcat-fit, tcat-reduce and tcat-design, and checks what they report against the recorded truth. It serves no milestone: it is the public front door to the toolchain.",
+  "title": "Worked example: calibrate, fit, design and reduce a three-step CO-oxidation model on synthetic PRBS data",
+  "description": "A worked example on synthetic data only. Combines the data spoke tcat-data-synth-coox (six PRBS CO-oxidation runs simulated from a known three-step model, as mole fractions and as raw mass-spectrometer counts from an invented instrument) with the tools tcat-spec, tcat-ingest, tcat-calibrate-ms, tcat-fit, tcat-reduce and tcat-design, and checks what they report against the recorded truth. It serves no milestone: it is the public front door to the toolchain.",
   "status": "active",
   "maturity": {
     "rung": "sandbox"
@@ -26,6 +26,12 @@
       "kind": "tool",
       "version": "0.1.0",
       "digest": "dfb939c8"
+    },
+    {
+      "name": "tcat-calibrate-ms",
+      "kind": "tool",
+      "version": "0.1.0",
+      "digest": "9225bc3e"
     },
     {
       "name": "tcat-fit",
@@ -56,6 +62,11 @@
       "ref": "examples/02_design_and_reduce.ipynb (this repository)",
       "kind": "external",
       "role": "The limit-ladder reduction and a design ranking from the same fit, read against the known model."
+    },
+    {
+      "ref": "examples/03_ms_calibration.ipynb (this repository)",
+      "kind": "external",
+      "role": "Raw mass-spectrometer counts ingested, calibrated to mole fractions with tcat-calibrate-ms and compared against the exact fractions they were generated from; the two runs at 450 K fitted from the calibrated traces."
     }
   ],
   "notes": "Synthetic data only; nothing here is a measurement. Manifest and lockfile: `tcat-campaign pin .` records the installed tool identities, `tcat-campaign check .` enforces them."
