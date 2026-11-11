@@ -113,7 +113,7 @@ class Session(ClaimRegister):
         (csv,) = self.path(artifact_id).glob("*.csv")
         return pd.read_csv(csv)
 
-    # -- the raw MS layer (notebook 3) -----------------------------------------------
+    # -- raw MS counts (notebook 3) --------------------------------------------------
     def deposit(self, record: Path) -> str:
         """Put a calibration record from the data spoke into the store, under its own id.
 
@@ -142,7 +142,7 @@ class Session(ClaimRegister):
         return artifact_id
 
     def ms_calibrations(self) -> tuple[str, str]:
-        """The sensitivity and cracking records the raw layer was generated with."""
+        """The sensitivity and cracking records the raw counts were generated with."""
         ids = self.truth()["mass_spectrometer"]["calibrations"]
         return tuple(self.deposit(self.data / "calibrations" / f"{ids[kind]}.json")
                      for kind in ("ms_sensitivity", "ms_fragmentation"))
@@ -156,7 +156,7 @@ class Session(ClaimRegister):
                         "--sensor-model", "ms-relative-closure")
 
     def exact(self, temperature_K: int, run: str):
-        """The mole fractions the raw layer was generated from, and the coverages.
+        """The mole fractions the raw counts were generated from, and the coverages.
 
         CO and O2 are the exact forcing of the canonical file; CO2 and the coverages
         are the noise-free trajectory. A real campaign has no such table.
@@ -172,10 +172,11 @@ class Session(ClaimRegister):
 
     # -- the transient IR layer (notebook 4) -------------------------------------------
     def ingest_ir(self, temperature_K: int, run: str) -> str:
-        """The spectral container into the store. `ir-spectra` is the converter's name in
-        the hub's registry; `tcat-ingest` copies the container and hashes that name."""
+        """The spectral container into the store. Under `--converter ir-spectra`,
+        `tcat-ingest` checks the container's structure against the dataset record (its
+        arrays, their shapes, the quantity) as well as its checksum before copying it."""
         manifest = self.data / "manifests" / f"synth-coox-{temperature_K}k-{run}-ir.json"
-        return self.run("tcat-ingest", "--manifest", manifest, *params(converter="ir-spectra"))
+        return self.run("tcat-ingest", "--manifest", manifest, "--converter", "ir-spectra")
 
     def ir_reference(self) -> str:
         """The reference-spectrum calibration the IR datasets were generated against."""

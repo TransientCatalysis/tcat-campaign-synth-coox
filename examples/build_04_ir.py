@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from tcat_campaign.notebook import Notebook
 
-nb = Notebook(__file__, "04_ir.ipynb", min_cells=18, min_markdown=8)
+nb = Notebook(__file__, "04_ir.ipynb", min_cells=21, min_markdown=9)
 
 nb.md("""
 # 4. Transient IR: from spectra to a coverage trace
@@ -23,7 +23,7 @@ tools recover can be checked against it.
 
 | Step | Tool | In | Out |
 |---|---|---|---|
-| bring the spectra into the store | `tcat-ingest` | a manifest naming the container | a dataset artifact |
+| bring the spectra into the store | `tcat-ingest`, `ir-spectra` | a manifest naming the container | a dataset artifact |
 | place the reference spectrum in the store | a deposit, no tool | an `ir_reference` record | a calibration artifact |
 | intensity to absorbance | `tcat-calibrate-ir`, `ir-absorbance` | spectra + reference | absorbance, frames × wavenumbers |
 | which bands does the series support? | `tcat-peaks-ir` | absorbance | a band model-spec |
@@ -57,8 +57,11 @@ spectrum and the noise. The band does not shift or broaden with coverage, as a r
 would, so that area against coverage is a clean test.
 
 The container is a (frames × wavenumbers) array of single-beam intensity with the
-reference spectrum beside it. The first frames precede the experiment: the surface is
-clean, and those replicates are what the tool reads the noise from.
+reference spectrum beside it. `tcat-ingest --converter ir-spectra` checks it before
+copying it into the store: the checksum, that the arrays the dataset record declares are
+there, and that their shapes and the quantity are the ones the record states. The first
+frames precede the experiment: the surface is clean, and those replicates are what the
+tool reads the noise from.
 """)
 
 nb.code("""
@@ -115,40 +118,54 @@ nb.md("""
 
 One spectrum cannot say how many bands it holds. A time series can: `tcat-peaks-ir`
 decomposes the frames, keeps the components whose scores evolve smoothly in time, and
-reports the wavenumbers where that time-correlated variance lives. It knows no chemistry.
-What it mints is a band model-spec.
+reports the wavenumbers where that time-correlated variance lives, the *saliency*. It
+knows no chemistry. What it mints is a band model-spec.
+
+Two steps decide the list. Peaks of the saliency above a floor are the **candidates**.
+The floor is a fraction of the median saliency, and on a window that is mostly empty the
+median is noise, so several ripples pass beside the real band. Then `count=bic` decides
+how many of them are bands: it fits the one, two, three... most salient candidates to a
+sample of frames, under the noise the absorbance step measured, and keeps the count with
+the lowest Bayesian information criterion, which charges every band its three parameters.
 """)
 
 nb.code("""
-found = S.peaks(absorbance)
+found = S.peaks(absorbance, count="bic")
 found_record = S.identity(found)
 found_spec = S.document(found, "model-spec.json")
-anchors = pd.DataFrame(found_spec["extensions"]["bands"]).sort_values("saliency", ascending=False)
-anchors
+count = pd.DataFrame(found_spec["extensions"]["band_count"]["bic"]).set_index("k")
+count[["anchors_cm1", "bic"]]
 """)
 
 nb.md("""
-The band is found, at the wavenumber it was generated at. It is not found alone. The tool
-keeps every peak of the saliency above a floor set relative to the median, and on a
-spectrum that is mostly empty the median is noise, so several noise peaks pass. The table
-shows how to tell them apart: the real band is hundreds of times more salient than any
-other anchor.
+The floor passed several candidates and the comparison keeps one: every further band
+raises the criterion. The band that remains is at the wavenumber the spectra were
+generated with.
 
-The discovery tool sizes each band's bounds from the distance to its nearest neighbour,
-so its spec is usable only when it holds at least two anchors. The list is therefore
-fitted below as it came, noise anchors included, and beside it a one-band hypothesis
-written by hand.
+A specification also says where each band may go in a fit: a box for its centre and one
+for its width. The tool sizes those from the distance to the neighbouring band. A lone
+band has no neighbour, so it takes a declared spacing instead, which the specification
+records beside the rule.
 """)
 
 nb.code("""
-top = anchors.iloc[0]
-runner_up = anchors.iloc[1]
-print(f"most salient anchor {top['anchor_cm1']:.0f} cm-1; next {runner_up['anchor_cm1']:.0f} cm-1, "
-      f"{top['saliency'] / runner_up['saliency']:.0f} times less salient; {len(anchors)} anchors in all")
-S.claim("distance of the most salient anchor from the true band centre (cm-1)",
-        abs(top["anchor_cm1"] - ir["band"]["centre_cm1"]), 0.0, 2.0)
-S.claim("saliency of the band over the next anchor's, run a", top["saliency"] / runner_up["saliency"], 100, 2000)
-S.claim("anchors the default discovery returns, run a", len(anchors), 2, 8)
+bands = found_spec["extensions"]["bands"]
+band = bands[0]
+tag = f"{band['anchor_cm1']:.0f}"
+rule = found_spec["extensions"]["bounds_rule"]
+boxes = pd.DataFrame(found_spec["free_parameters"]).set_index("name")
+best = count["bic"].idxmin()
+print(f"{len(count)} candidates; BIC keeps {best}; the band is at {band['anchor_cm1']:.0f} cm-1")
+print(f"a lone band's spacing: {rule['lone_band_spacing_cm1']:.0f} cm-1")
+S.claim("candidates the prominence floor passes, run a", len(count), 2, 8)
+S.claim("bands the BIC comparison keeps, run a", len(bands), 1, 1)
+S.claim("distance of the band from the true band centre (cm-1)",
+        abs(band["anchor_cm1"] - ir["band"]["centre_cm1"]), 0.0, 2.0)
+S.claim("BIC of two bands minus BIC of one, run a", count["bic"][2] - count["bic"][1], 100, 1000)
+S.claim("half-width of the lone band's centre box (cm-1)",
+        (boxes["bounds"][f"mu_{tag}"][1] - boxes["bounds"][f"mu_{tag}"][0]) / 2, 12.5, 12.5)
+S.claim("upper bound of the lone band's width (cm-1)", boxes["bounds"][f"w_{tag}"][1], 100, 100)
+boxes
 """)
 
 nb.md("""
@@ -156,28 +173,24 @@ nb.md("""
 
 `tcat-calibrate-ir` with `sensor_model=ir-band-area` fits the bands of a model-spec to
 every frame and writes one row per frame: area, height, width and centre of each band,
-with a convergence flag. Three calls, differing in one input or one parameter each:
+with a convergence flag. Two calls on the discovered specification, differing in one
+parameter:
 
-- the **discovered** list, with the default baseline (`rubberband`, the lower envelope
-  of each spectrum);
-- a **registered** hypothesis, `specs/ir-band-linear-co.json`: one band somewhere between
-  2050 and 2090 cm⁻¹, registered through `tcat-spec` like the mechanism of notebook 1;
-- the registered hypothesis with `baseline=joint-spline`, a smooth curve fitted together
-  with the band.
+- the default baseline, `rubberband`: the lower envelope of each spectrum, removed before
+  the band is fitted;
+- `baseline=joint-spline`: a smooth curve fitted together with the band.
 
 Each is a different artifact id, because each is a different claim about the spectra.
 """)
 
 nb.code("""
-registered = S.band_spec()
 runs = {
-    "discovered list, rubberband": (S.band_areas(absorbance, found), f"{top['anchor_cm1']:.0f}"),
-    "registered band, rubberband": (S.band_areas(absorbance, registered), "2070"),
-    "registered band, joint-spline": (S.band_areas(absorbance, registered, baseline="joint-spline"), "2070"),
+    "rubberband": S.band_areas(absorbance, found),
+    "joint-spline": S.band_areas(absorbance, found, baseline="joint-spline"),
 }
-for label, (aid, _tag) in runs.items():
-    print(f"{label:30s} {aid}")
-areas_record = S.identity(runs["registered band, joint-spline"][0])
+for label, aid in runs.items():
+    print(f"{label:14s} {aid}")
+areas_record = S.identity(runs["joint-spline"])
 """)
 
 nb.code("""
@@ -199,19 +212,18 @@ def against_coverage(areas_id, tag, truth):
         "median FWHM (cm-1)": table[f"fwhm_{tag}"][in_run].median(),
     }
 
-recovery = pd.DataFrame({label: against_coverage(aid, tag, truth) for label, (aid, tag) in runs.items()}).T
+recovery = pd.DataFrame({label: against_coverage(aid, tag, truth) for label, aid in runs.items()}).T
 recovery.round(5)
 """)
 
 nb.code("""
 in_run = truth["time_s"] > 0
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [2, 1]})
-series = [("registered band, rubberband", BLUE), ("registered band, joint-spline", ORANGE)]
 axes[0].plot(truth["time_s"], truth["band_area_cm1"], color=GREY, lw=1.2, label="true scale x coverage")
-for label, colour in series:
-    table = S.trace(runs[label][0])
-    axes[0].plot(truth["time_s"], table["area_2070"], color=colour, lw=0.8, label=label)
-    axes[1].plot(truth["theta_co"], table["area_2070"], ".", color=colour, ms=3, label=label)
+for label, colour in (("rubberband", BLUE), ("joint-spline", ORANGE)):
+    table = S.trace(runs[label])
+    axes[0].plot(truth["time_s"], table[f"area_{tag}"], color=colour, lw=0.8, label=label)
+    axes[1].plot(truth["theta_co"], table[f"area_{tag}"], ".", color=colour, ms=3, label=label)
 axes[1].plot([0, 1], [0, scale], color=GREY, lw=1.0, label="true scale x coverage")
 axes[0].set_xlim(-25, 60)
 axes[0].set_xlabel("time (s); the run starts at 0")
@@ -229,7 +241,7 @@ plt.tight_layout()
 nb.md("""
 ## Reading the comparison
 
-**The band area follows the coverage.** Under every choice the recovered area is
+**The band area follows the coverage.** Under either baseline the recovered area is
 proportional to the CO* coverage, over the clean surface before the run and through
 every switch of the feed. That is the claim a coverage trace rests on, and it holds.
 
@@ -245,18 +257,13 @@ smooth low-order curve under one isolated band, which is the case a jointly fitt
 suits best. The transferable point is the tool's: the baseline is a hashed assumption, so
 both answers exist side by side and the difference between them is a number.
 
-**The noise anchors cost nothing here.** The discovered list, fitted with its extra
-anchors, returns the same area for the real band as the one-band hypothesis does. A few
-of its frames do not converge, because bands with nothing under them have no optimum.
-
 An area is not yet a coverage. Going from one to the other needs the scale, which a real
 study does not know without an independent measurement; the sensor model that would
 apply it, `ir-coverage`, is declared and not implemented.
 """)
 
 nb.code("""
-rubber, spline = recovery.loc["registered band, rubberband"], recovery.loc["registered band, joint-spline"]
-discovered = recovery.loc["discovered list, rubberband"]
+rubber, spline = recovery.loc["rubberband"], recovery.loc["joint-spline"]
 print(f"rubberband:   slope {rubber['slope / true scale']:.3f} of the true scale, correlation "
       f"{rubber['correlation, all frames']:.5f}, chi2 per point {rubber['median chi2 per point']:.1f}")
 print(f"joint-spline: slope {spline['slope / true scale']:.3f} of the true scale, correlation "
@@ -272,41 +279,72 @@ S.claim("fitted centre minus the true centre, joint-spline (cm-1)",
         abs(spline["median centre (cm-1)"] - ir["band"]["centre_cm1"]), 0.0, 0.2)
 S.claim("fitted FWHM over the true FWHM, joint-spline", spline["median FWHM (cm-1)"] / ir["band"]["fwhm_cm1"], 0.98, 1.02)
 S.claim("fitted FWHM over the true FWHM, rubberband", rubber["median FWHM (cm-1)"] / ir["band"]["fwhm_cm1"], 0.94, 0.99)
-S.claim("slope difference, discovered list against registered band (rubberband)",
-        abs(discovered["slope / true scale"] - rubber["slope / true scale"]), 0.0, 0.01)
-S.claim("frames converged, discovered list, run a", discovered["frames converged"], 0.95, 1.0)
-S.claim("frames converged, registered band, both baselines", min(rubber["frames converged"], spline["frames converged"]), 0.999, 1.0)
+S.claim("frames converged, both baselines, run a", recovery["frames converged"].min(), 0.999, 1.0)
+""")
+
+nb.md("""
+## A hypothesis written by hand
+
+A band list need not come from the data. `specs/ir-band-linear-co.json` is one written
+by hand, in the manner of a literature assignment: one band of linearly adsorbed CO,
+somewhere between 2050 and 2090 cm⁻¹, between 8 and 60 cm⁻¹ wide. `tcat-spec` registers
+it like the mechanism of notebook 1, and it goes into the same call in place of the
+discovered one.
+""")
+
+nb.code("""
+registered = S.band_spec()
+by_hand = S.trace(S.band_areas(absorbance, registered, baseline="joint-spline"))
+discovered = S.trace(runs["joint-spline"])
+difference = (by_hand["area_2070"] - discovered[f"area_{tag}"]).abs()
+print("registered:", registered)
+print(f"largest difference in area during the run: {difference[in_run].max():.1e} cm-1")
+print(f"largest difference before the run:          {difference[~in_run].max():.1e} cm-1")
+S.claim("largest area difference between the two hypotheses during the run (cm-1)",
+        difference[in_run].max(), 0.0, 1e-5)
+S.claim("largest area difference between the two hypotheses before the run (cm-1)",
+        difference[~in_run].max(), 0.0, 0.05)
+""")
+
+nb.md("""
+During the run the two hypotheses give the same area: the band is well inside both
+boxes, so the boxes do not matter. Before the run there is no band, and the fit of an
+absent band takes whatever the box allows; the two differ there, by a small fraction of
+the area at full coverage. A box is part of the hypothesis, and where the data does not
+constrain a band the box is what the answer shows.
 """)
 
 nb.md("""
 ## The second run
 
-Run b drives the same catalyst with 4 s bits for twice as long. The same five calls, and
-the same comparison.
+Run b drives the same catalyst with 4 s bits for twice as long. The same calls, and the
+same comparison.
 """)
 
 nb.code("""
 canon_b = S.ingest_ir(450, "b")
 absorbance_b = S.absorbance(canon_b, reference)
-found_b = S.peaks(absorbance_b)
-anchors_b = pd.DataFrame(S.document(found_b, "model-spec.json")["extensions"]["bands"]).sort_values(
-    "saliency", ascending=False)
-top_b = anchors_b.iloc[0]
+found_b = S.peaks(absorbance_b, count="bic")
+spec_b = S.document(found_b, "model-spec.json")
+count_b = pd.DataFrame(spec_b["extensions"]["band_count"]["bic"]).set_index("k")
+bands_b = spec_b["extensions"]["bands"]
+tag_b = f"{bands_b[0]['anchor_cm1']:.0f}"
 truth_b = S.ir_truth(450, "b")
 runs_b = {
-    "discovered list, rubberband": (S.band_areas(absorbance_b, found_b), f"{top_b['anchor_cm1']:.0f}"),
-    "registered band, rubberband": (S.band_areas(absorbance_b, registered), "2070"),
-    "registered band, joint-spline": (S.band_areas(absorbance_b, registered, baseline="joint-spline"), "2070"),
+    "rubberband": S.band_areas(absorbance_b, found_b),
+    "joint-spline": S.band_areas(absorbance_b, found_b, baseline="joint-spline"),
 }
-recovery_b = pd.DataFrame({label: against_coverage(aid, tag, truth_b) for label, (aid, tag) in runs_b.items()}).T
-print(f"{len(truth_b)} frames; {len(anchors_b)} anchors, the most salient at {top_b['anchor_cm1']:.0f} cm-1")
+recovery_b = pd.DataFrame({label: against_coverage(aid, tag_b, truth_b) for label, aid in runs_b.items()}).T
+print(f"{len(truth_b)} frames; {len(count_b)} candidates, BIC keeps {count_b['bic'].idxmin()}, "
+      f"at {bands_b[0]['anchor_cm1']:.0f} cm-1")
 recovery_b.round(5)
 """)
 
 nb.code("""
-rubber_b, spline_b = recovery_b.loc["registered band, rubberband"], recovery_b.loc["registered band, joint-spline"]
-S.claim("distance of the most salient anchor from the true band centre, run b (cm-1)",
-        abs(top_b["anchor_cm1"] - ir["band"]["centre_cm1"]), 0.0, 2.0)
+rubber_b, spline_b = recovery_b.loc["rubberband"], recovery_b.loc["joint-spline"]
+S.claim("bands the BIC comparison keeps, run b", len(bands_b), 1, 1)
+S.claim("distance of the band from the true band centre, run b (cm-1)",
+        abs(bands_b[0]["anchor_cm1"] - ir["band"]["centre_cm1"]), 0.0, 2.0)
 S.claim("correlation of area with coverage, rubberband, run b", rubber_b["correlation, all frames"], 0.9995, 1.0)
 S.claim("correlation of area with coverage, joint-spline, run b", spline_b["correlation, all frames"], 0.9995, 1.0)
 S.claim("lowest correlation during the run alone, run b", recovery_b["correlation, during the run"].min(), 0.998, 1.0)
