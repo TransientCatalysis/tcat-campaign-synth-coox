@@ -35,8 +35,8 @@ import pandas as pd
 from tcat_campaign_synth_coox.session import Session, TEMPERATURES_K, recovery_table
 
 S = Session()
-print(f"store: {S.store}")
-print(f"data:  {S.data}")
+print(f"store: {S.store.name}")
+print(f"data:  {S.data.name}")
 """)
 
 nb.md("""
