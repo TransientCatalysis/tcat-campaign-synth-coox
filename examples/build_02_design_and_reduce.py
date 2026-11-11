@@ -1,0 +1,129 @@
+"""Author `02_design_and_reduce.ipynb` from source, then execute it. EDIT THIS FILE.
+
+    python examples/build_02_design_and_reduce.py --store ~/tcat-stores/synth-coox
+    python examples/build_02_design_and_reduce.py --no-execute
+
+Run notebook 1 first with the same store: the fit it mints is a cache hit here.
+"""
+from __future__ import annotations
+
+from tcat_campaign.notebook import Notebook
+
+nb = Notebook(__file__, "02_design_and_reduce.ipynb", min_cells=11, min_markdown=5)
+
+nb.md("""
+# 2. What to do with a fit the data cannot fully determine
+
+Maturity: **sandbox**. Synthetic data, as in notebook 1.
+
+Notebook 1 ended with a good fit and almost no identifiable constants. Two tools take it
+from there:
+
+- `tcat-reduce` asks which simpler model the data supports, by taking the fitted
+  mechanism to its physical limits one at a time and keeping a limit only when the fit
+  does not get worse.
+- `tcat-design` asks which experiment would tell us more.
+""")
+
+nb.code("""
+import pandas as pd
+from tcat_campaign_synth_coox.session import Session
+
+S = Session()
+spec = S.spec()
+conc = S.ingest_all()
+fit = S.fit(spec, list(conc.values()))      # a cache hit after notebook 1
+record = S.provenance(fit)
+""")
+
+nb.md("""
+## Reduction
+
+Each move is a limit of the parent mechanism: a step becomes quasi-equilibrated, or a
+species becomes scarce enough to treat as quasi-steady. The tool scores every move by how
+much the fit resists it, refits the candidates, and accepts one only if the residual stays
+inside a statistical threshold.
+""")
+
+nb.code("""
+red = S.reduce(spec, fit)
+rr = S.document(red, "reduce-report.json")
+rows = []
+for i, rung in enumerate(rr["rungs"], 1):
+    for c in rung["candidates"]:
+        move = f"{c['move']}({', '.join(map(str, c['steps']))})"
+        rows.append({"rung": i, "move": move,
+                     "sensitivity": c["proposed_from"]["sensitivity"],
+                     "ratio": c["ratio"], "threshold": c["threshold"],
+                     "verdict": c["verdict"]})
+ladder = pd.DataFrame(rows)
+ladder
+""")
+
+nb.code("""
+print(rr["derivation"])
+print("stopped because:", rr["stop_reason"])
+print("free constants:", len(S.document(spec, "model-spec.json")["free_parameters"]),
+      "->", rr["child_n_free_constants"])
+""")
+
+nb.md("""
+## Reading the ladder against the truth
+
+The move the data resists least is **equilibrating CO adsorption**, which is exactly what
+the true model does: its adsorption constants are at the Eyring limit and only their ratio
+matters. The move the tool **accepts** is treating adsorbed oxygen as quasi-steady, which
+is also true of the model: oxygen is consumed as fast as it lands.
+
+One honest note. The equilibrated-adsorption candidate is the physically expected answer,
+and its refit can fail to start: from a clean surface the equilibrated form can settle on
+the oxygen-covered branch of this bistable model. When that happens the ladder records the
+candidate as failed and moves on. The table above shows what happened in this run.
+""")
+
+nb.code("""
+proposed_first = ladder.sort_values("sensitivity").iloc[0]["move"]
+n_parent = len(S.document(spec, "model-spec.json")["free_parameters"])
+print("least-resisted move:", proposed_first)
+S.claim("free constants removed by the accepted limits", n_parent - rr["child_n_free_constants"], 1, 4)
+assert proposed_first.startswith("equilibrate(1"), proposed_first
+""")
+
+nb.md("""
+## Design
+
+`tcat-design` ranks candidate PRBS experiments by how much they would tighten the
+constants the fit left open. It first sets aside directions no local design can help:
+two constants that are one degree of freedom, and constants the fit carried no
+information about.
+""")
+
+nb.code("""
+des = S.design(fit)
+dr = S.document(des, "design-report.json")
+print("pinned before designing:")
+for p in dr["pinned"]:
+    print("  ", p)
+print("targets:", dr["ds_targets"])
+pd.DataFrame(dr["ranking"])[["rank", "temperature_C", "bit_period_s", "high_mol_frac",
+                              "ds_gain"]].head(6)
+""")
+
+nb.md("""
+## Reading the design
+
+The ranking prefers the hottest candidates. Treat that as a direction, not a prescription:
+the candidate grid is the tool's built-in prototype table, whose temperatures run well
+above the 440-460 K of this data, and this model's conversion there would be far outside
+the differential regime the fit assumes. A real study supplies its own rig table. The part
+that transfers is the first block: the tool identified, from the fit alone, that `k1` and
+`k_1` are one degree of freedom and that `k2` and the scale are another.
+""")
+
+nb.code("""
+S.claim("candidates scored", dr["n_candidates"], 1, 1000)
+S.check_claims()
+""")
+
+if __name__ == "__main__":
+    nb.main()

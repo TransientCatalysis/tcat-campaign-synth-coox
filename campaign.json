@@ -1,0 +1,50 @@
+{
+  "schema_version": "0.3.0",
+  "campaign_id": "tcat-campaign-synth-coox",
+  "title": "Worked example: fit, design and reduce a three-step CO-oxidation model on synthetic PRBS data",
+  "description": "A worked example on synthetic data only. Combines the data spoke tcat-data-synth-coox (six PRBS CO-oxidation runs simulated from a known three-step model) with the tools tcat-spec, tcat-ingest, tcat-fit, tcat-reduce and tcat-design, and checks what they report against the recorded truth. It serves no milestone: it is the public front door to the toolchain.",
+  "status": "active",
+  "maturity": {
+    "rung": "sandbox"
+  },
+  "spokes": [
+    "tcat-data-synth-coox",
+    {
+      "name": "tcat-kinetics",
+      "kind": "library"
+    },
+    {
+      "name": "tcat-spec",
+      "kind": "tool"
+    },
+    {
+      "name": "tcat-ingest",
+      "kind": "tool"
+    },
+    {
+      "name": "tcat-fit",
+      "kind": "tool"
+    },
+    {
+      "name": "tcat-reduce",
+      "kind": "tool"
+    },
+    {
+      "name": "tcat-design",
+      "kind": "tool"
+    }
+  ],
+  "artifacts": [
+    {
+      "ref": "examples/01_fit.ipynb (this repository)",
+      "kind": "external",
+      "role": "Spec, ingest and per-temperature fits of the six synthetic runs, with the fitted combinations compared against the constants the data was simulated from."
+    },
+    {
+      "ref": "examples/02_design_and_reduce.ipynb (this repository)",
+      "kind": "external",
+      "role": "The limit-ladder reduction and a design ranking from the same fit, read against the known model."
+    }
+  ],
+  "notes": "Synthetic data only; nothing here is a measurement. Manifest and lockfile: `tcat-campaign pin .` records the installed tool identities, `tcat-campaign check .` enforces them."
+}

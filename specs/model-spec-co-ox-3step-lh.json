@@ -1,0 +1,117 @@
+{
+  "schema_version": "0.9.0",
+  "spec_id": "co-ox-3step-lh",
+  "family": "microkinetic",
+  "name": "CO oxidation, three-step Langmuir-Hinshelwood, fully reversible",
+  "description": "The hypothesis this campaign fits: the same three reversible steps the data was simulated from, with bounds a kineticist could defend without knowing the answer.",
+  "parameter_transform": "log10",
+  "mechanism": {
+    "sites": [
+      {
+        "name": "*",
+        "density": 1.0
+      }
+    ],
+    "gas": [
+      {
+        "name": "CO"
+      },
+      {
+        "name": "O2"
+      },
+      {
+        "name": "CO2"
+      }
+    ],
+    "adsorbates": [
+      {
+        "name": "CO*",
+        "site": "*",
+        "composition": {
+          "C": 1,
+          "O": 1
+        }
+      },
+      {
+        "name": "O*",
+        "site": "*",
+        "composition": {
+          "O": 1
+        }
+      }
+    ],
+    "steps": [
+      {
+        "equation": "CO + * -> CO*",
+        "name": "R1 CO adsorption",
+        "reversible": true
+      },
+      {
+        "equation": "O2 + 2 * -> 2 O*",
+        "name": "R2 dissociative O2 adsorption",
+        "reversible": true
+      },
+      {
+        "equation": "CO* + O* -> CO2 + 2 *",
+        "name": "R3 surface reaction, CO2 leaves directly",
+        "reversible": true
+      }
+    ],
+    "activity_basis": "mole_fraction",
+    "gas_constant_J_per_mol_K": 8.314
+  },
+  "free_parameters": [
+    {
+      "name": "k1",
+      "units": "log10(1/(mol_frac s))",
+      "bounds": [
+        4.0,
+        13.5
+      ]
+    },
+    {
+      "name": "k_1",
+      "units": "log10(1/s)",
+      "bounds": [
+        2.0,
+        13.0
+      ]
+    },
+    {
+      "name": "k2",
+      "units": "log10(1/(mol_frac s))",
+      "bounds": [
+        -2.0,
+        6.0
+      ]
+    },
+    {
+      "name": "k_2",
+      "units": "log10(1/s)",
+      "bounds": [
+        -16.0,
+        -2.0
+      ]
+    },
+    {
+      "name": "k3",
+      "units": "log10(1/s)",
+      "bounds": [
+        0.0,
+        9.0
+      ]
+    },
+    {
+      "name": "k_3",
+      "units": "log10(1/s)",
+      "bounds": [
+        -16.0,
+        -2.0
+      ]
+    }
+  ],
+  "reaction_system": "CO oxidation",
+  "access_status": "public",
+  "license": "CC-BY-4.0",
+  "notes": "The bounds are the campaign's, not the data spoke's: the spoke records the mechanism with 30-decade boxes, and a cold multistart over those finds nothing. Reasons, in log10: k1 [4.0, 13.5]: adsorption: from slow to the Eyring limit kB T / h; k_1 [2.0, 13.0]: desorption: up to the Eyring limit; k2 [-2.0, 6.0]: activated dissociative adsorption; k_2 [-16.0, -2.0]: recombinative O2 desorption is strongly endothermic: effectively irreversible; k3 [0.0, 9.0]: activated surface reaction; k_3 [-16.0, -2.0]: CO2 dissociation is strongly endothermic: effectively irreversible."
+}
