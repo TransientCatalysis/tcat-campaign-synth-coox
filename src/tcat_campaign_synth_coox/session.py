@@ -17,6 +17,11 @@ from tcat_campaign.claims import ClaimRegister
 HERE = Path(__file__).resolve().parents[2]
 TEMPERATURES_K = (440, 450, 460)
 RUNS = ("a", "b")
+#: The rig table every design here runs inside: what the (imaginary) instrument can do.
+#: `tcat-design` takes it as a file the campaign supplies and hashes its CONTENT, so an
+#: edit to it mints new designs and its path is free to move. Its numbers are invented,
+#: like the data: the conditions the runs were simulated under, slightly widened.
+RIG_TABLE = HERE / "pipeline" / "rig" / "synthetic-rig.json"
 
 
 def inputs(ids) -> list[str]:
@@ -99,8 +104,8 @@ class Session(ClaimRegister):
                         "--multistart", multistart, *params(**overrides))
 
     def design(self, fit_id: str, *, n_candidates=24, **overrides) -> str:
-        return self.run("tcat-design", "--in", fit_id, "--n-candidates", n_candidates,
-                        *params(**overrides))
+        return self.run("tcat-design", "--in", fit_id, "--bounds", RIG_TABLE,
+                        "--n-candidates", n_candidates, *params(**overrides))
 
     def reduce(self, spec_id: str, fit_id: str, *, target_parameters=3) -> str:
         return self.run("tcat-reduce", "--method", "limit-ladder", "--in", spec_id,

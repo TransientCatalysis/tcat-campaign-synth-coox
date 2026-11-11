@@ -109,23 +109,32 @@ print("pinned before designing:")
 for p in dr["pinned"]:
     print("  ", p)
 print("targets:", dr["ds_targets"])
-pd.DataFrame(dr["ranking"])[["rank", "temperature_C", "bit_period_s", "high_mol_frac",
-                              "ds_gain"]].head(6)
+pd.DataFrame(dr["ranking"])[["rank", "temperature_C", "bit_period_s", "register_length",
+                              "high_mol_frac", "ds_gain"]].head(6)
 """)
 
 nb.md("""
 ## Reading the design
 
-The ranking prefers the hottest candidates. Treat that as a direction, not a prescription:
-the candidate grid is the tool's built-in prototype table, whose temperatures run well
-above the 440-460 K of this data, and this model's conversion there would be far outside
-the differential regime the fit assumes. A real study supplies its own rig table. The part
-that transfers is the first block: the tool identified, from the fit alone, that `k1` and
-`k_1` are one degree of freedom and that `k2` and the scale are another.
+The candidates come from this campaign's rig table, `pipeline/rig/synthetic-rig.json`: a
+file the campaign supplies, which `tcat-design` validates and hashes by content. It keeps
+every candidate inside the conditions the data was simulated under (440-460 K, CO between
+1% and 3%, O2 at 10%), where this model stays in the differential regime the fit assumes.
+Its numbers are invented, like the data. A real study writes its own rig's limits in the
+same form.
+
+Treat the ranking as a direction, not a prescription. Inside so narrow a box the candidates
+differ mostly in how long the sequence runs, and the longest sequences the table allows rank
+first. The part that transfers is the first block: the tool identified, from the fit alone,
+that `k1` and `k_1` are one degree of freedom and that `k2` and the scale are another.
 """)
 
 nb.code("""
 S.claim("candidates scored", dr["n_candidates"], 1, 1000)
+top = dr["ranking"][0]
+S.claim("length of the top-ranked sequence (s)",
+        top["bit_period_s"] * (2 ** top["register_length"] - 1), 240, 260)
+assert dr["bounds_name"] == "synthetic-rig", dr["bounds_name"]
 S.check_claims()
 """)
 

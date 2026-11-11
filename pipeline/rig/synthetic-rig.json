@@ -1,0 +1,39 @@
+{
+  "name": "synthetic-rig",
+  "_provenance": "INVENTED for the synthetic worked example: the conditions the runs in tcat-data-synth-coox were simulated under, with the bit periods and sequence lengths widened. It describes no instrument; no number here was measured.",
+  "bit_period_s": {
+    "low": 1.0,
+    "high": 8.0,
+    "derivation": "invented: the simulated runs use 2 s and 4 s bits behind a 1 s mixing lag; the grid adds one period either side."
+  },
+  "register_length": {
+    "low": 4,
+    "high": 6,
+    "derivation": "invented: 15 to 63 bits; the simulated runs are 63-bit sequences."
+  },
+  "duration_s_max": {
+    "value": 260.0,
+    "derivation": "invented: just over the longer simulated run (63 bits of 4 s, 252 s)."
+  },
+  "temperature_K": {
+    "low": 440.0,
+    "high": 460.0,
+    "derivation": "the range the data was simulated over, where the model's CO conversion stays under 10% and its gradientless reactor is a fair description."
+  },
+  "base_conditions": {
+    "pressure_kPa": 101.325,
+    "total_flow_sccm": 100.0,
+    "feed_mol_frac": {"O2": 0.10},
+    "derivation": "the simulated runs: 100 sccm with O2 at 10%, balance He; one standard atmosphere is invented, since the simulation works in mole fractions."
+  },
+  "high_mol_frac": {
+    "low": 0.02,
+    "high": 0.03,
+    "derivation": "the simulated runs switch CO between 1% and 3%; candidates keep CO inside that range."
+  },
+  "low_mol_frac": {
+    "low": 0.01,
+    "high": 0.01,
+    "derivation": "the simulated runs' low CO level."
+  }
+}
