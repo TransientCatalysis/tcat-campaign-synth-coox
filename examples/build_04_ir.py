@@ -200,7 +200,7 @@ def against_coverage(areas_id, tag, truth):
     }
 
 recovery = pd.DataFrame({label: against_coverage(aid, tag, truth) for label, (aid, tag) in runs.items()}).T
-recovery.round(4)
+recovery.round(5)
 """)
 
 nb.code("""
@@ -300,7 +300,7 @@ runs_b = {
 }
 recovery_b = pd.DataFrame({label: against_coverage(aid, tag, truth_b) for label, (aid, tag) in runs_b.items()}).T
 print(f"{len(truth_b)} frames; {len(anchors_b)} anchors, the most salient at {top_b['anchor_cm1']:.0f} cm-1")
-recovery_b.round(4)
+recovery_b.round(5)
 """)
 
 nb.code("""
