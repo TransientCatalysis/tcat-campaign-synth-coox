@@ -10,7 +10,7 @@
 # Python 3.12.
 discopt-mkm @ git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f
 tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@5377a79a544a91f399d9ead5f57ab7ddde76d397
-tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@c883625fa79df4f09dea47eb278c6ba257123521
+tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@b9b4b9006f2ae2de33f8f2f92a09b59023de5f10
 tcat-campaign-standard[notebook] @ git+https://github.com/TransientCatalysis/tcat-campaign-standard.git@167892ac0110c98eb5653923517ceadb5421de95
 tcat-kinetics[fit] @ git+https://github.com/TransientCatalysis/tcat-kinetics.git@a40f505bc3464986cba3ce27c8eda30ac127dd4b
 tcat-spectra[fit] @ git+https://github.com/TransientCatalysis/tcat-spectra.git@26af082eaa27e9623b196a0b388502c6b3b4ebaf
