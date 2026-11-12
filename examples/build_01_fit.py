@@ -129,17 +129,21 @@ Three things to read off the table.
 and the product of the O2 adsorption constant with the site scale both come back close to
 the values the data was simulated from.
 
-**Almost no individual constant is identifiable, and the tool says so.** `k1` and `k_1`
-are each near 1e13 and 1e10 per second; only their ratio matters. `k2` and the scale enter
-only as a product. The reverse constants of the two strongly exothermic steps do nothing at
-all. A fit that reported six tight constants here would be wrong.
+**No individual constant is identifiable, and the tool says so.** `k1` and `k_1` are each
+near 1e13 and 1e10 per second; only their ratio matters. `k2` and the scale enter only as a
+product. The reverse constants of the two strongly exothermic steps do nothing at all. A
+fit that reported six tight constants here would be wrong.
 
-One constant needs a closer reading. In the five runs that hold the anchor's scale, `k2` is
-called identifiable, and it is the only constant that is: with the scale fixed, `k2` is the only thing left that sets the size
-of the CO2 signal. Its interval is CONDITIONAL on that scale, and the anchor's fit did not
-determine the scale (only the product). So `k2` there is off by exactly however far the
-anchor's scale landed from the true one, as the table below shows. The product is right;
-the split is not, and the next section shows what fixes it.
+One constant needs a closer reading. In the five runs that hold the anchor's scale, `k2`
+comes back with a standard error of about a hundredth of a decade: with the scale fixed,
+`k2` is the only thing left that sets the size of the CO2 signal. That interval is
+CONDITIONAL on the held scale, and the anchor's fit did not determine the scale, only the
+product. So the tool does not call `k2` identifiable there. It carries the held value's own
+uncertainty into those runs (the anchor established only that the scale lies somewhere in
+the box it searched), reads the identifiability rule on the resulting width, and records
+the reason by name: `conditional_on: {"k2": ["log10_scale"]}`. The table below shows why it
+must: on those runs `k2` is off by exactly however far the anchor's scale landed from the
+true one. The product is right; the split is not, and the next section shows what fixes it.
 """)
 
 nb.code("""
@@ -159,8 +163,21 @@ S.claim("worst R2 over the six runs", worst_r2, 0.98, 1.0)
 S.claim("largest error in log10 K1 (decades)", err_K1, 0.0, 0.03)
 S.claim("largest error in log10 (k2 x scale) (decades)", err_k2S, 0.0, 0.03)
 k2_called = sum(dict(zip(run["constants"], run["identifiable"]))["k2"] for run in report["runs"])
-S.claim("most constants called identifiable in any run", most_identifiable, 1, 1)
-S.claim("runs in which k2 is called identifiable (of six)", k2_called, 5, 5)
+held_runs = [run for run in report["runs"] if not run["scale_was_free"]]
+k2_conditional = sum(run["conditional_on"].get("k2") == ["log10_scale"] for run in held_runs)
+k2_conditional_se = max(dict(zip(run["constants"], run["log10_k_stderr"]))["k2"] for run in held_runs)
+k2_marginal_se = min(dict(zip(run["constants"], run["held_scale"]["log10_k_stderr_marginal"]))["k2"]
+                     for run in held_runs)
+print(f"on the five runs holding the anchor's scale: k2 stderr at most {k2_conditional_se:.3f} "
+      f"decades at the held value, at least {k2_marginal_se:.2f} decades with the scale's "
+      f"uncertainty carried; recorded conditional on the scale in {k2_conditional} of them")
+S.claim("most constants called identifiable in any run", most_identifiable, 0, 0)
+S.claim("runs in which k2 is called identifiable (of six)", k2_called, 0, 0)
+S.claim("runs that record k2 as conditional on the held scale", k2_conditional, 5, 5)
+S.claim("largest stderr of log10 k2 at the held scale, on those runs (decades)",
+        k2_conditional_se, 0.0, 0.03)
+S.claim("smallest stderr of log10 k2 with the held scale's uncertainty carried (decades)",
+        k2_marginal_se, 0.5, 2.0)
 S.claim("distance of the anchor's fitted scale from the true scale (decades)", abs(scale_error), 0.5, 1.2)
 S.claim("spread of k2's error over the runs that hold that scale, about the scale's error (decades)",
         (k2_error[[r["label"] for r in report["runs"] if not r["scale_was_free"]]] + scale_error).abs().max(),
@@ -172,12 +189,17 @@ nb.md("""
 
 Each run's report carries the standard error of every constant (in decades) and which
 columns the guard refused. An infinite or enormous width is the tool declining to quote a
-number, not a failure.
+number, not a failure. On a run that held the anchor's scale it carries both widths: the
+one at the held value, and the one with the held value's uncertainty carried
+(`held_scale`), which is what `identifiable` is read from.
 """)
 
 nb.code("""
-run = report["runs"][0]
-pd.DataFrame({"log10 k": run["log10_k"], "stderr (decades)": run["log10_k_stderr"],
+run = next(run for run in report["runs"] if not run["scale_was_free"])
+print(f"{run['label']}: scale held from {run['held_scale']['from_run']}; "
+      f"conditional_on {run['conditional_on']}")
+pd.DataFrame({"log10 k": run["log10_k"], "stderr at the held scale": run["log10_k_stderr"],
+              "stderr, scale uncertainty carried": run["held_scale"]["log10_k_stderr_marginal"],
               "identifiable": run["identifiable"]}, index=run["constants"]).round(3)
 """)
 
@@ -206,7 +228,7 @@ for run in held_report["runs"]:
     rows.append({"run": run["label"], "scale policy": run["scale_policy"]["policy"],
                  "log10 scale held at": run["log10_scale"], "log10 k2 fitted": k["k2"],
                  "log10 k2 true": true_k2, "stderr (decades)": se["k2"],
-                 "k2 identifiable": ok["k2"],
+                 "k2 identifiable": ok["k2"], "conditional on": run["conditional_on"],
                  "constants identifiable": sum(run["identifiable"])})
 held_table = pd.DataFrame(rows).set_index("run")
 held_table.round(4)
@@ -218,16 +240,23 @@ print(f"k2 within {k2_err:.4f} decades of the truth in both runs; the held scale
       f"{abs(held_table['log10 scale held at'].iloc[0] - truth['log10_scale']):.1e} decades from the true one")
 S.claim("largest error in log10 k2 with the scale held at its physical value (decades)", k2_err, 0.0, 0.02)
 S.claim("runs at 450 K in which k2 is identifiable with the scale held", int(held_table["k2 identifiable"].sum()), 2, 2)
+S.claim("runs at 450 K that record a constant as conditional with the scale held at its physical value",
+        sum(bool(run["conditional_on"]) for run in held_report["runs"]), 0, 0)
 S.claim("largest stderr of log10 k2 with the scale held (decades)", held_table["stderr (decades)"].max(), 0.0, 0.02)
 """)
 
 nb.md("""
 With the site count taken from the record, `k2` comes back within a hundredth of a decade
-and the tool calls it identifiable in both runs. Nothing about the data changed; what
-changed is one stated assumption, which is now part of the fit's identity. If the site
-density in the record were wrong, `k2` would be wrong by the same factor, and the
-interval would not show it: it is conditional on the held scale, like every interval here
-that rests on a fixed upstream number.
+and the tool calls it identifiable in both runs. Set this beside the first fit: the same
+constant, from the same traces, with the same hundredth-of-a-decade interval at the held
+value. There the held scale was another fit's estimate, one that fit never pinned down, so
+the tool carried that uncertainty and declined to call `k2` identifiable. Here the held
+scale is a stated assumption about the site count, hashed into the fit's identity, so
+there is no estimate to carry and the tool does call it identifiable. Nothing about the
+data changed; what changed is where the held number came from. If the site density in the
+record were wrong, `k2` would be wrong by the same factor, and the interval would not show
+it: it is conditional on the held scale, like every interval here that rests on a fixed
+upstream number, and the record is where that assumption is written down.
 
 `k1` and `k_1` stay unresolved individually: no site count fixes a ratio the data never
 leaves. That is the reduction tool's subject, in notebook 2.

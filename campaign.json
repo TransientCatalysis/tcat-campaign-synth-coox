@@ -55,19 +55,19 @@
       "name": "tcat-fit",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "6426ba5d"
+      "digest": "bb04fd4c"
     },
     {
       "name": "tcat-reduce",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "3329c5dc"
+      "digest": "421bd097"
     },
     {
       "name": "tcat-design",
       "kind": "tool",
       "version": "0.3.0",
-      "digest": "f8200088"
+      "digest": "15eecf7a"
     }
   ],
   "artifacts": [
