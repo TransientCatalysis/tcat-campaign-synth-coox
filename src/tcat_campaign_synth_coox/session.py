@@ -9,12 +9,18 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from tcat_campaign.claims import ClaimRegister
 
 HERE = Path(__file__).resolve().parents[2]
+#: The one store every notebook and builder here uses unless told otherwise
+#: (`--store` on a builder, or `TCAT_STORE`). Not /tmp: on a shared machine that
+#: directory is shared, and a store is written to by whatever a session runs.
+DEFAULT_STORE = Path.home() / "tcat-stores" / "synth-coox"
 TEMPERATURES_K = (440, 450, 460)
 RUNS = ("a", "b")
 #: The rig table every design here runs inside: what the (imaginary) instrument can do.
@@ -32,6 +38,26 @@ def params(**kv) -> list[str]:
     return [flag for k, v in kv.items() if v is not None for flag in ("--param", f"{k}={v}")]
 
 
+def tool(name: str) -> str:
+    """The command `name`, from the interpreter's own environment first.
+
+    A notebook kernel can run the virtual environment's Python without that
+    environment being on PATH (the builder launches it by interpreter path), and
+    then a bare `tcat-fit` would be whatever PATH finds -- another environment's
+    tool, minting under another identity. The tools installed beside this
+    interpreter are the ones the campaign pinned, so they are looked up first.
+    """
+    beside = Path(sys.executable).parent / name
+    if beside.exists():
+        return str(beside)
+    found = shutil.which(name)
+    if found is None:
+        raise FileNotFoundError(
+            f"{name}: not installed beside {sys.executable} and not on PATH; "
+            "install the lines of toolchain.txt into this environment")
+    return found
+
+
 def data_spoke() -> Path:
     """The synthetic data spoke: `TCAT_SYNTH_DATA`, else a sibling checkout."""
     root = Path(os.environ.get("TCAT_SYNTH_DATA") or HERE.parent / "tcat-data-synth-coox")
@@ -45,21 +71,25 @@ def data_spoke() -> Path:
 class Session(ClaimRegister):
     def __init__(self, store=None):
         super().__init__()
-        # Not /tmp: on a shared machine that directory is shared, and a store is
-        # written to by whatever this session runs.
-        self.store = Path(store or os.environ.get("TCAT_STORE")
-                          or Path.home() / "tcat-stores" / "synth-coox")
+        self.store = Path(store or os.environ.get("TCAT_STORE") or DEFAULT_STORE)
         self.store.mkdir(parents=True, exist_ok=True)
         self.data = data_spoke()
 
     # -- plumbing ------------------------------------------------------------------
     def run(self, *argv) -> str:
         """Run a conforming tool; return the ONE artifact id it prints."""
-        done = subprocess.run([*map(str, argv), "--store", str(self.store)],
+        name, *rest = map(str, argv)
+        done = subprocess.run([tool(name), *rest, "--store", str(self.store)],
                               capture_output=True, text=True)
         if done.returncode != 0:
-            raise RuntimeError(f"{argv[0]} failed:\n{done.stderr[-3000:]}")
-        return done.stdout.strip().splitlines()[-1]
+            raise RuntimeError(f"{name} failed:\n{done.stderr[-3000:]}")
+        lines = done.stdout.strip().splitlines()
+        if not lines:
+            # A conforming tool prints exactly one id on success; nothing means the
+            # command is not the tool it claims to be, or it exited early.
+            raise RuntimeError(f"{name} exited 0 but printed no artifact id; its stderr "
+                               f"ends:\n{done.stderr[-3000:]}")
+        return lines[-1]
 
     def path(self, artifact_id: str) -> Path:
         from tcat_tool.sdk.store.local import LocalStore
@@ -188,6 +218,9 @@ class Session(ClaimRegister):
                         *params(sensor_model="ir-absorbance"))
 
     def peaks(self, absorbance_id: str, **overrides) -> str:
+        """Band discovery. The tool's defaults are the recipe: the candidate floor is a
+        fraction of the MEDIAN saliency (`prominence_reference=median`) and the number
+        of bands is chosen by BIC (`count=bic`); pass either to override it."""
         return self.run("tcat-peaks-ir", "--in", absorbance_id,
                         *params(method="pca-saliency", **overrides))
 
@@ -196,6 +229,8 @@ class Session(ClaimRegister):
         return self.run("tcat-spec", "--spec", HERE / "specs" / "ir-band-linear-co.json")
 
     def band_areas(self, absorbance_id: str, spec_id: str, **overrides) -> str:
+        """One row per frame per band. The baseline is the tool's default,
+        `joint-spline` (fitted with the bands), unless overridden."""
         return self.run("tcat-calibrate-ir", *inputs([absorbance_id, spec_id]),
                         *params(sensor_model="ir-band-area", **overrides))
 
@@ -205,17 +240,24 @@ class Session(ClaimRegister):
         return read_spectra(find_spectra_file(self.path(artifact_id)))
 
     def ir_truth(self, temperature_K: int, run: str):
-        """Per frame: its time, the CO* coverage and the band area the spectra were
-        generated with. A real campaign has no such table."""
+        """Per frame: its time, the CO* coverage, how it splits into the three
+        adsorbed-CO populations (`theta_<band>`), each band's true area
+        (`area_<band>_cm1`) and the strong band's centre (`centre_atop_terrace_cm1`).
+        A real campaign has no such table."""
         import pandas as pd
         return pd.read_csv(self.data / "truth" / "ir-frames"
                            / f"synth-coox-{temperature_K}k-{run}-ir.csv")
 
-    def fit(self, spec_id: str, conc_ids, *, multistart=8, **overrides) -> str:
+    def fit(self, spec_id: str, conc_ids, *, multistart=8, scale=None, **overrides) -> str:
+        """`scale=None` is the tool's default, `fitted`: the site-count scale is fitted
+        in a box centred on the record's physical value (catalyst mass x site density /
+        flow). `scale="physical"` holds it there instead."""
         return self.run("tcat-fit", "--in", spec_id, *inputs(conc_ids),
-                        "--multistart", multistart, *params(**overrides))
+                        "--multistart", multistart, *params(scale=scale, **overrides))
 
     def design(self, fit_id: str, *, n_candidates=24, **overrides) -> str:
+        """Candidates inside this campaign's rig table, at the fit's temperatures,
+        each scored against its own temperature's run. The free set is the fit's."""
         return self.run("tcat-design", "--in", fit_id, "--bounds", RIG_TABLE,
                         "--n-candidates", n_candidates, *params(**overrides))
 

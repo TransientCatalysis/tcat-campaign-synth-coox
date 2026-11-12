@@ -13,7 +13,7 @@
   "reaction_system": "CO oxidation",
   "access_status": "public",
   "license": "CC-BY-4.0",
-  "notes": "For the SYNTHETIC transient IR datasets of tcat-data-synth-coox. The anchor is deliberately not the value the data was generated with. Packing order [centres, heights, fwhms], as tcat-spectra reads it.",
+  "notes": "For the SYNTHETIC transient IR datasets of tcat-data-synth-coox. Deliberately incomplete: those spectra hold three bands of adsorbed CO and this hypothesis names one, so that the example can measure what an incomplete band list costs. The anchor is deliberately not the value the data was generated with. Packing order [centres, heights, fwhms], as tcat-spectra reads it.",
   "extensions": {
     "bands": [{"anchor_cm1": 2070.0}],
     "lineshape": {"profile": "pseudo_voigt", "eta": 0.5}

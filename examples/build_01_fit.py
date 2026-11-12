@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from tcat_campaign.notebook import Notebook
 
-nb = Notebook(__file__, "01_fit.ipynb", min_cells=14, min_markdown=7)
+nb = Notebook(__file__, "01_fit.ipynb", min_cells=20, min_markdown=9)
 
 nb.md("""
 # 1. From a data spoke to a fit you can check
@@ -92,9 +92,12 @@ That observation decides what the fit can determine.
 nb.md("""
 ## The fit
 
-One call fits every run at its own temperature. The first run is the anchor: its fit also
-determines the scale between rate per site and outlet fraction, which the other runs then
-hold. This takes a few minutes.
+One call fits every run at its own temperature. One run is the anchor: its fit also
+determines the scale between rate per site and outlet fraction (the number of sites per
+unit of molar flow), which the other runs then hold. The scale is fitted inside a box
+centred on the value the dataset record implies, catalyst mass × site density / total
+flow, so the search starts from the physical value; the report's `scale_policy` says so.
+This takes a few minutes.
 """)
 
 nb.code("""
@@ -104,6 +107,12 @@ record = S.provenance(fit)
 """)
 
 nb.code("""
+anchor = next(run for run in report["runs"] if run["scale_was_free"])
+policy = anchor["scale_policy"]
+print(f"anchor run: {anchor['label']}; scale policy: {policy['policy']}, box centred on the "
+      f"{policy['centred_on']} value {policy['physical_log10_scale']:.3f} "
+      f"(box {policy['bounds'][0]:.2f} to {policy['bounds'][1]:.2f})")
+print(f"fitted log10 scale {anchor['log10_scale']:.3f}, held by the other five runs")
 truth = S.truth()
 table = recovery_table(report, truth)
 table.round(3)
@@ -124,6 +133,13 @@ the values the data was simulated from.
 are each near 1e13 and 1e10 per second; only their ratio matters. `k2` and the scale enter
 only as a product. The reverse constants of the two strongly exothermic steps do nothing at
 all. A fit that reported six tight constants here would be wrong.
+
+One constant needs a closer reading. In the runs that hold the anchor's scale, `k2` can be
+called identifiable: with the scale fixed, `k2` is the only thing left that sets the size
+of the CO2 signal. Its interval is CONDITIONAL on that scale, and the anchor's fit did not
+determine the scale (only the product). So `k2` there is off by exactly however far the
+anchor's scale landed from the true one, as the table below shows. The product is right;
+the split is not, and the next section shows what fixes it.
 """)
 
 nb.code("""
@@ -131,12 +147,22 @@ err_K1 = (table["log10 K1 fitted"] - table["log10 K1 true"]).abs().max()
 err_k2S = (table["log10 (k2 x scale) fitted"] - table["log10 (k2 x scale) true"]).abs().max()
 worst_r2 = table["R2"].min()
 most_identifiable = int(table["constants the tool calls identifiable"].max())
+scale_error = anchor["log10_scale"] - truth["log10_scale"]
+k2_error = pd.Series({run["label"]: dict(zip(run["constants"], run["log10_k"]))["k2"]
+                      - truth["per_temperature"][f"{run['temperature_K']:.0f}"]["log10_constants"]["k2"]
+                      for run in report["runs"]})
 print(f"worst R2 {worst_r2:.4f}; largest error in log10 K1 {err_K1:.3f}, "
       f"in log10 (k2 x scale) {err_k2S:.3f}; at most {most_identifiable} of 6 identifiable")
+print(f"the anchor's scale is {scale_error:+.2f} decades from the true one; "
+      f"k2 is off by {k2_error.min():+.2f} to {k2_error.max():+.2f} decades")
 S.claim("worst R2 over the six runs", worst_r2, 0.98, 1.0)
-S.claim("largest error in log10 K1 (decades)", err_K1, 0.0, 0.05)
-S.claim("largest error in log10 (k2 x scale) (decades)", err_k2S, 0.0, 0.05)
+S.claim("largest error in log10 K1 (decades)", err_K1, 0.0, 0.03)
+S.claim("largest error in log10 (k2 x scale) (decades)", err_k2S, 0.0, 0.03)
 S.claim("most constants called identifiable in any run", most_identifiable, 0, 2)
+S.claim("distance of the anchor's fitted scale from the true scale (decades)", abs(scale_error), 0.3, 2.25)
+S.claim("spread of k2's error over the runs that hold that scale, about the scale's error (decades)",
+        (k2_error[[r["label"] for r in report["runs"] if not r["scale_was_free"]]] + scale_error).abs().max(),
+        0.0, 0.03)
 """)
 
 nb.md("""
@@ -153,9 +179,64 @@ pd.DataFrame({"log10 k": run["log10_k"], "stderr (decades)": run["log10_k_stderr
               "identifiable": run["identifiable"]}, index=run["constants"]).round(3)
 """)
 
+nb.md("""
+## Holding the scale at its physical value
+
+The scale is not a free parameter of the chemistry: it is the number of sites the catalyst
+offers per unit of flow, and each record states the three numbers that give it (catalyst
+mass, site density and total flow). `scale=physical` holds it there instead of fitting it.
+That is a hypothesis about the site count, made explicit and hashed into the fit's id, and
+it splits the product: `k2` itself becomes determined.
+
+The two runs at 450 K, fitted again with the scale held. This takes a minute or two.
+""")
+
+nb.code("""
+held = S.fit(spec, [conc[(450, "a")], conc[(450, "b")]], scale="physical")
+held_report = S.document(held, "report.json")
+held_record = S.provenance(held)
+true_k2 = truth["per_temperature"]["450"]["log10_constants"]["k2"]
+rows = []
+for run in held_report["runs"]:
+    k = dict(zip(run["constants"], run["log10_k"]))
+    se = dict(zip(run["constants"], run["log10_k_stderr"]))
+    ok = dict(zip(run["constants"], run["identifiable"]))
+    rows.append({"run": run["label"], "scale policy": run["scale_policy"]["policy"],
+                 "log10 scale held at": run["log10_scale"], "log10 k2 fitted": k["k2"],
+                 "log10 k2 true": true_k2, "stderr (decades)": se["k2"],
+                 "k2 identifiable": ok["k2"],
+                 "constants identifiable": sum(run["identifiable"])})
+held_table = pd.DataFrame(rows).set_index("run")
+held_table.round(4)
+""")
+
+nb.code("""
+k2_err = (held_table["log10 k2 fitted"] - held_table["log10 k2 true"]).abs().max()
+print(f"k2 within {k2_err:.4f} decades of the truth in both runs; the held scale is "
+      f"{abs(held_table['log10 scale held at'].iloc[0] - truth['log10_scale']):.1e} decades from the true one")
+S.claim("largest error in log10 k2 with the scale held at its physical value (decades)", k2_err, 0.0, 0.02)
+S.claim("runs at 450 K in which k2 is identifiable with the scale held", int(held_table["k2 identifiable"].sum()), 2, 2)
+S.claim("largest stderr of log10 k2 with the scale held (decades)", held_table["stderr (decades)"].max(), 0.0, 0.02)
+""")
+
+nb.md("""
+With the site count taken from the record, `k2` comes back within a hundredth of a decade
+and the tool calls it identifiable in both runs. Nothing about the data changed; what
+changed is one stated assumption, which is now part of the fit's identity. If the site
+density in the record were wrong, `k2` would be wrong by the same factor, and the
+interval would not show it: it is conditional on the held scale, like every interval here
+that rests on a fixed upstream number.
+
+`k1` and `k_1` stay unresolved individually: no site count fixes a ratio the data never
+leaves. That is the reduction tool's subject, in notebook 2.
+""")
+
 nb.code("""
 S.check_claims()
 """)
 
 if __name__ == "__main__":
+    import os
+    from tcat_campaign_synth_coox.session import DEFAULT_STORE
+    os.environ.setdefault("TCAT_STORE", str(DEFAULT_STORE))
     nb.main()

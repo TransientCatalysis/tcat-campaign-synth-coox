@@ -9,117 +9,65 @@ on:
 permissions:
   contents: read
 
+env:
+  # The data spoke the notebooks read, at the commit they were executed on. It is
+  # checked out BESIDE this repository, which is where the session looks for it.
+  DATA_SPOKE: TransientCatalysis/tcat-data-synth-coox
+  DATA_SPOKE_REF: c4844203e16000084495cb3bfcd2dd9604ed59f5
+
 jobs:
   campaign:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
+      # Pinned to commits, the same pins as the standards' own workflows: a tag is
+      # whatever was last pushed to it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A pull request's merge commit AND its base, so `tcat-campaign frozen-diff`
-          # can see what the change touches.
-          fetch-depth: 2
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+          path: tcat-campaign-synth-coox
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.DATA_SPOKE }}
+          ref: ${{ env.DATA_SPOKE_REF }}
+          path: tcat-data-synth-coox
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
 
-      - name: Is this campaign frozen?
-        # A frozen campaign (campaign.json `freeze`, CAMPAIGN.md section 8) is
-        # checked against its OWN pins, installed from its environment lock --
-        # never against the toolchain's main.
-        id: frozen
-        run: |
-          python3 -c "import json; f = json.load(open('campaign.json')).get('freeze'); print('frozen=' + ('true' if f else 'false')); print('lock=' + (f or {}).get('environment', ''))" >> "$GITHUB_OUTPUT"
-
-      - name: Install the toolchain's third-party lines -- no credential
-        # Every toolchain.txt line outside the org and this campaign's own account
-        # (e.g. discopt-mkm), in a step holding no token: somebody else's build
-        # backend never runs beside the token (THREAT-MODEL.md section 3; the org
-        # security gate enforces it). Pin each one to a commit.
-        if: steps.frozen.outputs.frozen != 'true'
-        env:
-          OWNER: ${{ github.repository_owner }}
+      - name: Install exactly toolchain.txt, then this campaign
+        # Every line is a public repository pinned to a commit: no credential is
+        # needed and none is given. The campaign is installed editable so that the
+        # notebook kit can see its working tree (it refuses a dirty one).
+        working-directory: tcat-campaign-synth-coox
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          grep -v '^\s*#' toolchain.txt | sed '/^\s*$/d' | grep -iEv "github.com/(TransientCatalysis|${OWNER})/" > "$RUNNER_TEMP/third-party.txt" || true
-          if [ -s "$RUNNER_TEMP/third-party.txt" ]; then
-            python -m pip install -r "$RUNNER_TEMP/third-party.txt"
-          fi
+          python -m pip install -r toolchain.txt
+          python -m pip install -e ".[notebook,dev]"
 
-      - name: Install the standards, the toolchain, and this campaign (from main)
-        if: steps.frozen.outputs.frozen != 'true'
-        # Private repositories. Inside the org, the org-level TCAT_HUB_TOKEN secret
-        # grants read access. A campaign OUTSIDE the org (a personal account,
-        # `tcat-campaign init --owner`) gets no org secrets: give it a REPOSITORY
-        # secret of the same name, a classic PAT (`repo` scope) from an account that
-        # can read the org. The token is attached to the org, and to this campaign's
-        # own account when that is not the org (`init --owner` writes that line), and
-        # nowhere else; third-party toolchain lines were installed above, without it.
-        env:
-          HUB_TOKEN: ${{ secrets.TCAT_HUB_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
+      - name: Tests (every builder authors its notebook and passes the static guards)
+        working-directory: tcat-campaign-synth-coox
+        run: python -m pytest -q
+
+      - name: Notebooks 2-4 pass the static guards
+        # Executing them here would take most of an hour; notebook 1 below is the
+        # end-to-end run, and the committed 2-4 are checked by `tcat-campaign check`.
+        working-directory: tcat-campaign-synth-coox
         run: |
           set -euo pipefail
-          python -m pip install "git+https://github.com/TransientCatalysis/tcat-data-standard.git@main"
-          for r in tcat-tool-standard tcat-campaign-standard; do
-            python -m pip install "git+https://x-access-token:${HUB_TOKEN}@github.com/TransientCatalysis/${r}.git@main"
+          for b in examples/build_02_*.py examples/build_03_*.py examples/build_04_*.py; do
+            python "$b" --no-execute
           done
-          grep -v '^\s*#' toolchain.txt | sed '/^\s*$/d' | grep -iE "github.com/(TransientCatalysis|${OWNER})/" > "$RUNNER_TEMP/ours.txt" || true
-          if [ -s "$RUNNER_TEMP/ours.txt" ]; then
-            GIT_CONFIG_COUNT=1 \
-              GIT_CONFIG_KEY_0="url.https://x-access-token:${HUB_TOKEN}@github.com/TransientCatalysis/.insteadOf" \
-              GIT_CONFIG_VALUE_0="https://github.com/TransientCatalysis/" \
-              python -m pip install -r "$RUNNER_TEMP/ours.txt"
-          fi
-          python -m pip install -e ".[dev]"
+          rm -f examples/*.draft.ipynb
 
-      - name: Install the frozen environment -- third-party, no credential
-        # Every line of the lock that is not ours, in a step holding no token:
-        # somebody else's build backend never runs beside the org token
-        # (THREAT-MODEL.md section 3).
-        # First-party = the toolchain's org and this campaign's own account, which is
-        # what `tcat-campaign freeze` wrote as first-party (lifecycle.lock_lines).
-        if: steps.frozen.outputs.frozen == 'true'
-        env:
-          LOCK: ${{ steps.frozen.outputs.lock }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          set -euo pipefail
-          python -m pip install --upgrade pip
-          OURS="github.com/(TransientCatalysis|${OWNER})/"
-          grep -v '^#' "$LOCK" | grep -iEv "$OURS" > "$RUNNER_TEMP/third-party.txt" || true
-          python -m pip install -r "$RUNNER_TEMP/third-party.txt"
-
-      - name: Install the frozen environment -- ours, at the frozen commits
-        # --no-deps: every dependency came from the step above, so this step,
-        # which holds the token, resolves nothing third-party.
-        if: steps.frozen.outputs.frozen == 'true'
-        env:
-          LOCK: ${{ steps.frozen.outputs.lock }}
-          OWNER: ${{ github.repository_owner }}
-          HUB_TOKEN: ${{ secrets.TCAT_HUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          OURS="github.com/(TransientCatalysis|${OWNER})/"
-          grep -v '^#' "$LOCK" | grep -iE "$OURS" > "$RUNNER_TEMP/ours.txt"
-          # The credential is attached to the org (and, outside it, to this campaign's
-          # own account: `init --owner` writes that line), like the toolchain step.
-          GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0="url.https://x-access-token:${HUB_TOKEN}@github.com/TransientCatalysis/.insteadOf" \
-            GIT_CONFIG_VALUE_0="https://github.com/TransientCatalysis/" \
-            python -m pip install --no-deps -r "$RUNNER_TEMP/ours.txt"
-          python -m pip install --no-deps -e .
-
-      - name: A frozen campaign's science is unchanged
-        # Prose, CI and the record's description may change; anything else needs
-        # `tcat-campaign unfreeze` in the same pull request.
-        if: steps.frozen.outputs.frozen == 'true' && github.event_name == 'pull_request'
-        run: tcat-campaign frozen-diff .
-
-      - name: Tests
-        run: pytest -q
-      - name: The campaign conforms
-        # Fails on the template itself (pins without digests, REPLACE placeholders)
-        # and on a real campaign whose installed toolchain is not the pinned one.
-        if: ${{ hashFiles('.tcat/IS_TEMPLATE') == '' }}
+      - name: The committed exhibits ran on the pinned toolchain
+        working-directory: tcat-campaign-synth-coox
         run: tcat-campaign check .
+
+      - name: Notebook 1 executes here, and every claim in it holds
+        working-directory: tcat-campaign-synth-coox
+        run: python examples/build_01_fit.py --store "$RUNNER_TEMP/store"
+
+      - name: What it minted carries the pinned identities
+        working-directory: tcat-campaign-synth-coox
+        run: tcat-campaign check . --store "$RUNNER_TEMP/store"

@@ -277,4 +277,7 @@ S.check_claims()
 """)
 
 if __name__ == "__main__":
+    import os
+    from tcat_campaign_synth_coox.session import DEFAULT_STORE
+    os.environ.setdefault("TCAT_STORE", str(DEFAULT_STORE))
     nb.main()
