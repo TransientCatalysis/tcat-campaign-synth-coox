@@ -257,9 +257,19 @@ table.round(4)
 
 nb.md("""
 The fit of the calibrated traces recovers `K1` and `k2 x scale`, as the fit of the mole
-fractions did in notebook 1, and it calls at most two constants identifiable. Going
-through the raw counts and the calibration cost nothing that matters for the two numbers
-this data can determine.
+fractions did in notebook 1. Going through the raw counts and the calibration cost nothing
+that matters for the two numbers this data can determine. On the run that holds the
+anchor's scale, `k2` is recorded as conditional on that scale, not identifiable, for the
+reason notebook 1 gave.
+
+One flag here is a warning rather than a result: the fit calls `k3` identifiable in both
+runs, with an interval of a tenth of a decade or so, and `k3` is about two decades below
+the truth. In notebook 1, from the exact feed and constant noise, the same constant at the
+same temperature came back with an interval of most of a decade and was not called
+identifiable. The interval is the curvature at the optimum the search reached, and on this
+data that optimum is not the true one: narrow and wrong, the case the linearised criterion
+cannot catch. A profile likelihood (`tcat-profile`), which re-optimises every other
+constant while it walks one, is the check to run before quoting such a number.
 """)
 
 nb.code("""
@@ -267,12 +277,22 @@ err_K1 = (table["log10 K1 fitted"] - table["log10 K1 true"]).abs().max()
 err_k2S = (table["log10 (k2 x scale) fitted"] - table["log10 (k2 x scale) true"]).abs().max()
 worst_r2 = table["R2"].min()
 most_identifiable = int(table["constants the tool calls identifiable"].max())
+k3_true = truth["per_temperature"]["450"]["log10_constants"]["k3"]
+k3 = {run["label"]: dict(zip(run["constants"], run["log10_k"]))["k3"] for run in report["runs"]}
+k3_called = sum(dict(zip(run["constants"], run["identifiable"]))["k3"] for run in report["runs"])
+k3_error = min(abs(v - k3_true) for v in k3.values())
+k2_conditional = sum(run["conditional_on"].get("k2") == ["log10_scale"] for run in report["runs"])
+print(f"k3 called identifiable in {k3_called} runs, at {', '.join(f'{v:.2f}' for v in k3.values())} "
+      f"against a true {k3_true:.2f}; k2 conditional on the held scale in {k2_conditional} run")
 print(f"worst R2 {worst_r2:.4f}; largest error in log10 K1 {err_K1:.4f}, "
       f"in log10 (k2 x scale) {err_k2S:.4f}; at most {most_identifiable} of 6 identifiable")
 S.claim("worst R2 of the two calibrated runs at 450 K", worst_r2, 0.99, 1.0)
 S.claim("largest error in log10 K1 (decades)", err_K1, 0.0, 0.02)
 S.claim("largest error in log10 (k2 x scale) (decades)", err_k2S, 0.0, 0.02)
-S.claim("most constants called identifiable in either run", most_identifiable, 0, 2)
+S.claim("most constants called identifiable in either run", most_identifiable, 1, 1)
+S.claim("runs that record k2 as conditional on the held scale", k2_conditional, 1, 1)
+S.claim("runs in which k3 is called identifiable", k3_called, 2, 2)
+S.claim("smallest distance of an identifiable-called k3 from the truth (decades)", k3_error, 1.5, 2.5)
 S.check_claims()
 """)
 
