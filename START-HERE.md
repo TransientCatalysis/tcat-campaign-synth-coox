@@ -33,11 +33,13 @@ A campaign does not have to live in the TransientCatalysis org, and nothing in i
 the org unless someone pushes it. `tcat-spoke init --kind campaign --owner <your-account>
 <your-repo>` makes the url, the copyright line and the citation yours; links to the standards
 and the CI install still point at the org, because that is where the toolchain is. Three
-differences from a campaign inside the org:
+things to know about a campaign outside the org:
 
-- **CI needs a repository secret.** Org secrets do not reach a personal account. Add
-  `TCAT_HUB_TOKEN` to this repository (`gh secret set TCAT_HUB_TOKEN`): a classic personal
-  access token, `repo` scope, from an account that can read the org's private repositories.
+- **CI needs no secret for the public toolchain.** The standards and the org's tools are
+  public. Only if this campaign depends on a PRIVATE repository (a tool you keep private in
+  your account, say) add `TCAT_HUB_TOKEN` to this repository (`gh secret set
+  TCAT_HUB_TOKEN`): a token that can read that repository. Org secrets do not reach a
+  personal account.
 - **Your store is yours.** Tools write to a local store (`--store`, or `TCAT_STORE`);
   nothing is registered or published anywhere until you run a push yourself.
 - **Connecting later is a transfer, not a rewrite.** Identities are digests over the code you
@@ -45,6 +47,7 @@ differences from a campaign inside the org:
   moving the repository into the org (GitHub's transfer keeps history) changes no pin.
 
 Your own tools and libraries can live in your account too (`--kind tool --owner`); a frozen
-campaign locks them at their own urls, and CI installs them with the same token.
+campaign locks them at their own urls, and CI installs them in the same step (with the
+token, when they are private).
 
-Rules and reasons: `tcat-campaign-standard/CAMPAIGN.md`. The worked example: `tcat-campaign-coox`.
+Rules and reasons: `tcat-campaign-standard/CAMPAIGN.md`. This repository is the worked example.

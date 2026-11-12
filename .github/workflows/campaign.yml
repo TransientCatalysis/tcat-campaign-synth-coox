@@ -13,7 +13,7 @@ env:
   # The data spoke the notebooks read, at the commit they were executed on. It is
   # checked out BESIDE this repository, which is where the session looks for it.
   DATA_SPOKE: TransientCatalysis/tcat-data-synth-coox
-  DATA_SPOKE_REF: c4844203e16000084495cb3bfcd2dd9604ed59f5
+  DATA_SPOKE_REF: b4fa6b93e79af152afb31c4621ad671572965ffe
 
 jobs:
   campaign:
@@ -50,8 +50,9 @@ jobs:
         run: python -m pytest -q
 
       - name: Notebooks 2-4 pass the static guards
-        # Executing them here would take most of an hour; notebook 1 below is the
-        # end-to-end run, and the committed 2-4 are checked by `tcat-campaign check`.
+        # Notebook 1 below is the end-to-end run; executing 2-4 as well would add the
+        # reduction (the longest step) for no new coverage of the install. The
+        # committed 2-4 are checked by `tcat-campaign check`.
         working-directory: tcat-campaign-synth-coox
         run: |
           set -euo pipefail
