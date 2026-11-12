@@ -134,8 +134,8 @@ are each near 1e13 and 1e10 per second; only their ratio matters. `k2` and the s
 only as a product. The reverse constants of the two strongly exothermic steps do nothing at
 all. A fit that reported six tight constants here would be wrong.
 
-One constant needs a closer reading. In the runs that hold the anchor's scale, `k2` can be
-called identifiable: with the scale fixed, `k2` is the only thing left that sets the size
+One constant needs a closer reading. In the five runs that hold the anchor's scale, `k2` is
+called identifiable, and it is the only constant that is: with the scale fixed, `k2` is the only thing left that sets the size
 of the CO2 signal. Its interval is CONDITIONAL on that scale, and the anchor's fit did not
 determine the scale (only the product). So `k2` there is off by exactly however far the
 anchor's scale landed from the true one, as the table below shows. The product is right;
@@ -158,8 +158,10 @@ print(f"the anchor's scale is {scale_error:+.2f} decades from the true one; "
 S.claim("worst R2 over the six runs", worst_r2, 0.98, 1.0)
 S.claim("largest error in log10 K1 (decades)", err_K1, 0.0, 0.03)
 S.claim("largest error in log10 (k2 x scale) (decades)", err_k2S, 0.0, 0.03)
-S.claim("most constants called identifiable in any run", most_identifiable, 0, 2)
-S.claim("distance of the anchor's fitted scale from the true scale (decades)", abs(scale_error), 0.3, 2.25)
+k2_called = sum(dict(zip(run["constants"], run["identifiable"]))["k2"] for run in report["runs"])
+S.claim("most constants called identifiable in any run", most_identifiable, 1, 1)
+S.claim("runs in which k2 is called identifiable (of six)", k2_called, 5, 5)
+S.claim("distance of the anchor's fitted scale from the true scale (decades)", abs(scale_error), 0.5, 1.2)
 S.claim("spread of k2's error over the runs that hold that scale, about the scale's error (decades)",
         (k2_error[[r["label"] for r in report["runs"] if not r["scale_was_free"]]] + scale_error).abs().max(),
         0.0, 0.03)

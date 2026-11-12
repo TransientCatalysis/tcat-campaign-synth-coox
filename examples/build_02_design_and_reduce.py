@@ -91,9 +91,11 @@ The ladder takes two limits, and both are true of the model the data was simulat
   equilibrium with an equilibrium constant that is only known to be large.
 
 The emitted child has four free constants: `K1`, the two O2 adsorption constants and
-`K3`. The ladder was asked for three and stopped at four: after the second rung no further
-candidate could be refitted, which the report records as its stop reason. Four honest
-constants are worth more than three that the data did not support.
+`K3`. The ladder was asked for three and stopped at four. The only move left was to
+equilibrate O2 adsorption too: the data resists that one strongly (its sensitivity is
+several times the proposal cut), and with all three steps of the catalytic cycle at
+equilibrium nothing would turn over, so its refit fails and the report gives that as its
+stop reason. Four constants the data supports are worth more than three it does not.
 
 The test of a reduction on synthetic data is whether the constants it keeps mean what they
 say. `K1` is the combination notebook 1 recovered, now a parameter in its own right.
@@ -128,15 +130,19 @@ S.claim("free constants of the emitted child", rr["child_n_free_constants"], 4, 
 S.claim("largest error of the reduced model's log10 K1 over the six runs (decades)", err_K1, 0.0, 0.02)
 S.claim("worst R2 of the reduced model over the six runs", child_table["R2"].min(), 0.98, 1.0)
 S.claim("largest distance of log10 K3 from its upper bound (decades)", K3_from_top, 0.0, 0.01)
+left = {f"{m['move']}({', '.join(map(str, m['steps']))})": m for m in rr["rungs"][-1]["ranked_moves"]}
+S.claim("sensitivity of equilibrate(2), the move left after the last rung",
+        left["equilibrate(2)"]["sensitivity"], 0.2, 0.5)
+assert not left["equilibrate(2)"]["proposed"], left["equilibrate(2)"]
 assert chosen == ["equilibrate(1)", "equilibrate(3)"], chosen
 assert rr["child_verdict"] == "accepted", rr["child_verdict"]
 """)
 
 nb.md("""
 `K1` comes back within about a hundredth of a decade of the truth in every run. `K3` sits
-at the upper bound of its box in every run: the data says only that it is large, and the
-tool reports it at the bound rather than inventing a value. (The true one is far larger
-still; nothing in these traces could see the difference.) `k2` is called identifiable in
+at the upper bound of its box, 10^25, in every run, while the true value is near 10^18: the
+traces cannot tell one large equilibrium constant from another, so the fit drifts to the
+bound, and the honest reading is "large", not either number. `k2` is called identifiable in
 most runs for the reason notebook 1 gave: it is conditional on the site-count scale the
 anchor run fixed, and is off by that scale's error. Holding the scale at its physical value
 would carry over here exactly as it did there.
@@ -195,9 +201,10 @@ scale, the scale itself. At 460 K the anchor run fitted the scale, and there `k2
 scale are one more flat direction, designed on as the product `log10(k2*scale)`. In every
 block the least determined coordinate is `k3`, so that is the target.
 
-A gain per target near 1.8 means one more such run would divide the variance of `k3` by
-about that factor (its standard error by the square root); the gains are modest because the
-rig table allows only conditions close to those already run. Treat the ranking as a direction, not a prescription: inside so
+A gain per target of 1.8, the top candidate's, means one more such run would divide the
+variance of `k3` by about that factor (its standard error by the square root). Every
+candidate's gain lies between about 1.5 and 1.8: modest, because the rig table allows only
+conditions close to those already run. Treat the ranking as a direction, not a prescription: inside so
 narrow a box the candidates differ mostly in how long the sequence runs, and long sequences
 rank first. The parts that transfer are the blocks: from the fit alone, the tool found which
 constants are one degree of freedom and which are not resolvable at all, and designed only
@@ -220,7 +227,7 @@ S.claim("blocks whose only Ds target is k3", k3_target, 3, 3)
 S.claim("blocks designing on log10(k2*scale), where the anchor fitted the scale", scale_product, 1, 1)
 S.claim("candidates scored against a run at another temperature", mismatched, 0, 0)
 S.claim("Ds gain per target of the top-ranked candidate", top["ds_gain_per_target"], 1.7, 1.85)
-S.claim("lowest Ds gain per target in the ranking", gains.min(), 1.0, 1.75)
+S.claim("lowest Ds gain per target in the ranking", gains.min(), 1.45, 1.6)
 S.claim("length of the top-ranked sequence (s)",
         top["bit_period_s"] * (2 ** top["register_length"] - 1), 240, 260)
 assert dr["bounds_name"] == "synthetic-rig", dr["bounds_name"]

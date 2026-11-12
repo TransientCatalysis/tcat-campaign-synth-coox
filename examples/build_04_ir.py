@@ -139,9 +139,9 @@ plt.tight_layout()
 """)
 
 nb.md("""
-In a single frame only the strong band stands out. Averaged over the run the shoulder
-shows on the strong band's low side and the weak band as a low bump near 1870 cm⁻¹, both
-small beside the baseline. Finding them is the discovery step's job.
+In a single frame the strong band and its shoulder stand out, and the weak band near
+1870 cm⁻¹ is no larger than the wiggles of the baseline. Averaged over the run it shows as
+a small bump. Which of these features are bands is the discovery step's question.
 """)
 
 nb.md("""
@@ -276,7 +276,7 @@ S.claim("slope of the strong band's area against its true area, run a",
 S.claim("correlation of the strong band's area with its true area during the run, run a",
         strong["correlation"], 0.990, 1.0)
 S.claim("mean area over the true mean, strong band, run a", strong["mean recovered / mean true"], 0.99, 1.005)
-S.claim("mean area over the true mean, shoulder, run a", shoulder["mean recovered / mean true"], 0.97, 1.0)
+S.claim("mean area over the true mean, shoulder, run a", shoulder["mean recovered / mean true"], 0.975, 0.995)
 S.claim("mean area over the true mean, weak band, run a", weak["mean recovered / mean true"], 0.95, 0.99)
 S.claim("largest rms error over the median reported sigma, three bands, run a",
         per_band["rms error / median reported sigma"].max(), 0.9, 1.3)
@@ -469,7 +469,7 @@ S.claim("largest distance of an anchor from its true centre, run b (cm-1)",
 S.claim("slope of the strong band's area against its true area, run b",
         per_band_b.loc["atop_terrace", "slope against the true area"], 0.98, 1.03)
 S.claim("mean area over the true mean, shoulder, run b",
-        per_band_b.loc["atop_edge", "mean recovered / mean true"], 0.97, 1.005)
+        per_band_b.loc["atop_edge", "mean recovered / mean true"], 0.975, 0.997)
 S.claim("mean area over the true mean, weak band, run b",
         per_band_b.loc["bridge", "mean recovered / mean true"], 0.94, 0.99)
 S.claim("largest rms error over the median reported sigma, three bands, run b",
