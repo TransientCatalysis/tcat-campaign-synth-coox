@@ -14,7 +14,7 @@ Start here if you want to see what the tools do before pointing them at your own
 | [`examples/01_fit.ipynb`](examples/01_fit.ipynb) | Can the tools recover a known model? | `tcat-spec` → `tcat-ingest` → `tcat-fit`. The fit recovers the two combinations the data determines and reports the individual constants as not identifiable, which is correct. |
 | [`examples/02_design_and_reduce.ipynb`](examples/02_design_and_reduce.ipynb) | What do you do with a fit the data cannot fully determine? | `tcat-reduce` proposes the limits the true model actually sits in; `tcat-design` names the degenerate directions and ranks next experiments. |
 | [`examples/03_ms_calibration.ipynb`](examples/03_ms_calibration.ipynb) | Does the chain hold from raw mass-spectrometer counts? | `tcat-ingest` → `tcat-calibrate-ms` → `tcat-fit`. Count rates from an invented instrument are calibrated to mole fractions, which agree with the exact ones to the counting noise; the fit of the calibrated traces recovers the same two combinations. |
-| [`examples/04_ir.ipynb`](examples/04_ir.ipynb) | Can transient IR spectra give a coverage trace? | `tcat-ingest` → `tcat-calibrate-ir` → `tcat-peaks-ir` → `tcat-calibrate-ir`. The discovery keeps one band, by a model comparison; the band area the tools recover is proportional to the simulated CO* coverage; its scale depends on the baseline assumed, and the notebook measures by how much. A band hypothesis written by hand gives the same areas. |
+| [`examples/04_ir.ipynb`](examples/04_ir.ipynb) | Can transient IR spectra give a coverage trace? | `tcat-ingest` → `tcat-calibrate-ir` → `tcat-peaks-ir` → `tcat-calibrate-ir`. The discovery keeps one band, by a model comparison; the band area the tools recover is proportional to the simulated CO* coverage; its scale depends on the baseline assumed (the default, fitted with the band, recovers it; the lower envelope reads it low), and the notebook measures by how much. A band hypothesis written by hand gives the same areas. |
 
 The notebooks are committed executed. Each is built from `examples/build_*.py`; edit the
 builder, never the notebook.
@@ -24,15 +24,16 @@ builder, never the notebook.
 Python 3.11. Nothing here is on PyPI, so install from GitHub in this order:
 
 ```bash
+git clone https://github.com/TransientCatalysis/tcat-data-synth-coox.git
+git clone https://github.com/TransientCatalysis/tcat-campaign-synth-coox.git
+cd tcat-campaign-synth-coox
+
 python -m venv .venv && source .venv/bin/activate
 pip install "git+https://github.com/TransientCatalysis/tcat-data-standard.git"
 pip install "git+https://github.com/TransientCatalysis/tcat-tool-standard.git"
 pip install "git+https://github.com/TransientCatalysis/tcat-campaign-standard.git"
 pip install -r toolchain.txt
-
-git clone https://github.com/TransientCatalysis/tcat-data-synth-coox.git
-git clone https://github.com/TransientCatalysis/tcat-campaign-synth-coox.git
-cd tcat-campaign-synth-coox && pip install -e ".[notebook,dev]"
+pip install -e ".[notebook,dev]"
 
 python examples/build_01_fit.py --store ~/tcat-stores/synth-coox
 python examples/build_02_design_and_reduce.py --store ~/tcat-stores/synth-coox

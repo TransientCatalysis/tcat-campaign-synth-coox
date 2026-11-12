@@ -145,7 +145,8 @@ generated with.
 A specification also says where each band may go in a fit: a box for its centre and one
 for its width. The tool sizes those from the distance to the neighbouring band. A lone
 band has no neighbour, so it takes a declared spacing instead, which the specification
-records beside the rule.
+records beside the rule. Heights carry no box: the fit bounds each by its frame's maximum,
+which a specification written before the fit cannot know.
 """)
 
 nb.code("""
@@ -154,6 +155,7 @@ band = bands[0]
 tag = f"{band['anchor_cm1']:.0f}"
 rule = found_spec["extensions"]["bounds_rule"]
 boxes = pd.DataFrame(found_spec["free_parameters"]).set_index("name")
+boxes["bounds"] = boxes["bounds"].apply(lambda b: b if isinstance(b, list) else "frame maximum")
 best = count["bic"].idxmin()
 print(f"{len(count)} candidates; BIC keeps {best}; the band is at {band['anchor_cm1']:.0f} cm-1")
 print(f"a lone band's spacing: {rule['lone_band_spacing_cm1']:.0f} cm-1")
@@ -176,17 +178,17 @@ every frame and writes one row per frame: area, height, width and centre of each
 with a convergence flag. Two calls on the discovered specification, differing in one
 parameter:
 
-- the default baseline, `rubberband`: the lower envelope of each spectrum, removed before
-  the band is fitted;
-- `baseline=joint-spline`: a smooth curve fitted together with the band.
+- the default baseline, `joint-spline`: a smooth curve fitted together with the band;
+- `baseline=rubberband`: the lower envelope of each spectrum, removed before the band is
+  fitted -- the baseline of the walkthrough the tool ports.
 
 Each is a different artifact id, because each is a different claim about the spectra.
 """)
 
 nb.code("""
 runs = {
-    "rubberband": S.band_areas(absorbance, found),
-    "joint-spline": S.band_areas(absorbance, found, baseline="joint-spline"),
+    "joint-spline": S.band_areas(absorbance, found),
+    "rubberband": S.band_areas(absorbance, found, baseline="rubberband"),
 }
 for label, aid in runs.items():
     print(f"{label:14s} {aid}")
@@ -220,7 +222,7 @@ nb.code("""
 in_run = truth["time_s"] > 0
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [2, 1]})
 axes[0].plot(truth["time_s"], truth["band_area_cm1"], color=GREY, lw=1.2, label="true scale x coverage")
-for label, colour in (("rubberband", BLUE), ("joint-spline", ORANGE)):
+for label, colour in (("joint-spline", ORANGE), ("rubberband", BLUE)):
     table = S.trace(runs[label])
     axes[0].plot(truth["time_s"], table[f"area_{tag}"], color=colour, lw=0.8, label=label)
     axes[1].plot(truth["theta_co"], table[f"area_{tag}"], ".", color=colour, ms=3, label=label)
@@ -245,17 +247,20 @@ nb.md("""
 proportional to the CO* coverage, over the clean surface before the run and through
 every switch of the feed. That is the claim a coverage trace rests on, and it holds.
 
-**The factor of proportionality depends on the baseline.** The rubberband baseline is
-the lower envelope of the spectrum. A band with Lorentzian wings never quite returns to
-zero inside the window, so the envelope passes through the wings and removes them with
-the baseline: the area reads several per cent low, the fitted band is too narrow, and
-the fit misses the spectrum by many times the noise. The baseline fitted jointly with
-the band recovers the scale, the centre and the width, and fits to the noise.
+**The factor of proportionality depends on the baseline.** The default baseline is
+fitted jointly with the band, and it recovers the scale, the centre and the width, and
+fits to the noise. The rubberband baseline is the lower envelope of the spectrum. A band
+with Lorentzian wings never quite returns to zero inside the window, so the envelope
+passes through the wings and removes them with the baseline: the area reads several per
+cent low, the fitted band is too narrow, and the fit misses the spectrum by many times
+the noise. That is why the tool's default is the jointly fitted one.
 
 That is not a general verdict on the two baselines. The invented baseline here is a
 smooth low-order curve under one isolated band, which is the case a jointly fitted spline
-suits best. The transferable point is the tool's: the baseline is a hashed assumption, so
-both answers exist side by side and the difference between them is a number.
+suits best; with one very broad band a spline and the band can become hard to tell apart,
+and the tool's certificates say so when they do. The transferable point is the tool's:
+the baseline is a hashed assumption, so both answers exist side by side and the
+difference between them is a number.
 
 An area is not yet a coverage. Going from one to the other needs the scale, which a real
 study does not know without an independent measurement; the sensor model that would
@@ -294,7 +299,7 @@ discovered one.
 
 nb.code("""
 registered = S.band_spec()
-by_hand = S.trace(S.band_areas(absorbance, registered, baseline="joint-spline"))
+by_hand = S.trace(S.band_areas(absorbance, registered))
 discovered = S.trace(runs["joint-spline"])
 difference = (by_hand["area_2070"] - discovered[f"area_{tag}"]).abs()
 print("registered:", registered)
@@ -308,7 +313,8 @@ S.claim("largest area difference between the two hypotheses before the run (cm-1
 
 nb.md("""
 During the run the two hypotheses give the same area: the band is well inside both
-boxes, so the boxes do not matter. Before the run there is no band, and the fit of an
+boxes, so the boxes do not matter. (The hand-written one states a height bound of 0.5;
+the tool reads it as a cap, and it never binds here.) Before the run there is no band, and the fit of an
 absent band takes whatever the box allows; the two differ there, by a small fraction of
 the area at full coverage. A box is part of the hypothesis, and where the data does not
 constrain a band the box is what the answer shows.
@@ -331,8 +337,8 @@ bands_b = spec_b["extensions"]["bands"]
 tag_b = f"{bands_b[0]['anchor_cm1']:.0f}"
 truth_b = S.ir_truth(450, "b")
 runs_b = {
-    "rubberband": S.band_areas(absorbance_b, found_b),
-    "joint-spline": S.band_areas(absorbance_b, found_b, baseline="joint-spline"),
+    "joint-spline": S.band_areas(absorbance_b, found_b),
+    "rubberband": S.band_areas(absorbance_b, found_b, baseline="rubberband"),
 }
 recovery_b = pd.DataFrame({label: against_coverage(aid, tag_b, truth_b) for label, aid in runs_b.items()}).T
 print(f"{len(truth_b)} frames; {len(count_b)} candidates, BIC keeps {count_b['bic'].idxmin()}, "
