@@ -10,7 +10,7 @@
 # Python 3.12.
 discopt-mkm @ git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f
 tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@5377a79a544a91f399d9ead5f57ab7ddde76d397
-tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@39826f04bccf5b8d13f6c22ebf15a361bb946e70
+tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@c883625fa79df4f09dea47eb278c6ba257123521
 tcat-campaign-standard[notebook] @ git+https://github.com/TransientCatalysis/tcat-campaign-standard.git@167892ac0110c98eb5653923517ceadb5421de95
 tcat-kinetics[fit] @ git+https://github.com/TransientCatalysis/tcat-kinetics.git@a40f505bc3464986cba3ce27c8eda30ac127dd4b
 tcat-spectra[fit] @ git+https://github.com/TransientCatalysis/tcat-spectra.git@26af082eaa27e9623b196a0b388502c6b3b4ebaf
@@ -19,6 +19,6 @@ tcat-ingest @ git+https://github.com/TransientCatalysis/tcat-ingest.git@4857df69
 tcat-calibrate-ms[fit] @ git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@17ba2ddab1080e8767a32ad7d50ca7ceedb58773
 tcat-calibrate-ir @ git+https://github.com/TransientCatalysis/tcat-calibrate-ir.git@dd4f350c02ab9db52dc93ca85c01e1fb4ab6dc14
 tcat-peaks-ir @ git+https://github.com/TransientCatalysis/tcat-peaks-ir.git@ed083c9ef4c8d8e9b6afdebe56c19973de15c46e
-tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@5e3f67950ce8d807dfb4faef19a964eefbc46547
+tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@58a90335be1354545eb3d6f0a6e62baff52c7c6c
 tcat-reduce[fit] @ git+https://github.com/TransientCatalysis/tcat-reduce.git@5b46c46589bff3c82f1456d6dde939223e42d401
-tcat-design @ git+https://github.com/TransientCatalysis/tcat-design.git@1a0ec9b56dc11d59c90896c0cfc2b5b05d186232
+tcat-design @ git+https://github.com/TransientCatalysis/tcat-design.git@fa523a7bbd301c57ac4930430596752eef490a03

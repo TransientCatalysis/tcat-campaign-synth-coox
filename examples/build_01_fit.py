@@ -141,9 +141,11 @@ CONDITIONAL on the held scale, and the anchor's fit did not determine the scale,
 product. So the tool does not call `k2` identifiable there. It carries the held value's own
 uncertainty into those runs (the anchor established only that the scale lies somewhere in
 the box it searched), reads the identifiability rule on the resulting width, and records
-the reason by name: `conditional_on: {"k2": ["log10_scale"]}`. The table below shows why it
-must: on those runs `k2` is off by exactly however far the anchor's scale landed from the
-true one. The product is right; the split is not, and the next section shows what fixes it.
+the reason by name: `conditional_on: {"k2": ["log10_scale"]}`, beside how `k2` moves with
+the held value (`scale_sensitivity`, -1: one decade down for each decade up, which is the
+product again). The table below shows why it must: on those runs `k2` is off by exactly
+however far the anchor's scale landed from the true one. The product is right; the split
+is not, and the next section shows what fixes it.
 """)
 
 nb.code("""
@@ -169,6 +171,8 @@ k2_conditional = sum(run["conditional_on"].get("k2") == ["log10_scale"] for run 
 k2_conditional_se = max(dict(zip(run["constants"], run["log10_k_stderr"]))["k2"] for run in held_runs)
 k2_marginal_se = min(dict(zip(run["constants"], run["held_scale"]["log10_k_stderr_marginal"]))["k2"]
                      for run in held_runs)
+k2_sensitivity_off = max(abs(dict(zip(run["constants"], run["held_scale"]["scale_sensitivity"]))["k2"] + 1)
+                         for run in held_runs)
 print(f"on the five runs holding the anchor's scale: k2 stderr at most {k2_conditional_se:.3f} "
       f"decades at the held value, at least {k2_marginal_se:.2f} decades with the scale's "
       f"uncertainty carried; recorded conditional on the scale in {k2_conditional} of them")
@@ -179,6 +183,7 @@ S.claim("largest stderr of log10 k2 at the held scale, on those runs (decades)",
         k2_conditional_se, 0.0, 0.03)
 S.claim("smallest stderr of log10 k2 with the held scale's uncertainty carried (decades)",
         k2_marginal_se, 0.5, 2.0)
+S.claim("largest departure of k2's sensitivity to the held scale from -1", k2_sensitivity_off, 0.0, 0.02)
 S.claim("distance of the anchor's fitted scale from the true scale (decades)", abs(scale_error), 0.5, 1.2)
 S.claim("spread of k2's error over the runs that hold that scale, about the scale's error (decades)",
         (k2_error[[r["label"] for r in report["runs"] if not r["scale_was_free"]]] + scale_error).abs().max(),
@@ -201,6 +206,7 @@ print(f"{run['label']}: scale held from {run['held_scale']['from_run']}; "
       f"conditional_on {run['conditional_on']}")
 pd.DataFrame({"log10 k": run["log10_k"], "stderr at the held scale": run["log10_k_stderr"],
               "stderr, scale uncertainty carried": run["held_scale"]["log10_k_stderr_marginal"],
+              "sensitivity to the held scale": run["held_scale"]["scale_sensitivity"],
               "identifiable": run["identifiable"]}, index=run["constants"]).round(3)
 """)
 

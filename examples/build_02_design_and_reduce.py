@@ -175,9 +175,9 @@ nb.md("""
 left open. It re-derives nothing the fit decided:
 
 - **The free set is the fit's.** What the fit held, or its guards refused, stays held, with
-  the reason recorded; so does a constant the fit recorded as determined only through a
-  held value it did not identify (`conditional_on`), because an experiment's information
-  about it would be information about that held value.
+  the reason recorded. A constant the fit recorded as determined only through a held scale
+  it did not identify (`conditional_on`) is designed on as the product it stands for,
+  never under its own name.
 - **One degree of freedom is designed on as one.** `k1` and `k_1` are one flat direction of
   the fit, so they become a single coordinate, `log10(k1/k_1)`; nothing is pinned to make
   the ridge invertible.
@@ -219,12 +219,12 @@ nb.md("""
 
 The tool held what the fit held, each with its reason: the reverse O2 and CO2 constants,
 which the fit could not see, and, at the two temperatures whose runs took the anchor's
-scale, the scale itself and `k2`, which those runs determined only through it. At 460 K the
-anchor run fitted the scale, and there `k2` and the scale are one more flat direction,
-designed on as the product `log10(k2*scale)`. That is the same fact read two ways: what the
-data fixes is the product, and the design targets only what an experiment at that
-temperature could move. In every block the least determined coordinate is `k3`, so that is
-the target.
+scale, the scale itself. At 460 K the anchor run fitted the scale, and there `k2` and the
+scale are one more flat direction, designed on as the product `log10(k2*scale)`. At 440 K
+and 450 K the same fact arrives the other way round: the scale is held, `k2` comes back
+narrow, and the fit records it as conditional on the scale with a sensitivity of -1, so the
+design names that coordinate `log10(k2*scale)` too. One quantity, one name, in all three
+blocks. In every block the least determined coordinate is `k3`, so that is the target.
 
 A gain per target of 1.8, the top candidate's, means one more such run would divide the
 variance of `k3` by about that factor (its standard error by the square root). Every
@@ -242,8 +242,8 @@ mismatched = int(sum(abs(block_of[r] - t) > 0.5 for r, t in zip(ranking["run"], 
 combined = sum(any(c["name"] == "log10(k1/k_1)" for c in b["coordinates"]) for b in blocks)
 k3_target = sum(b["ds_targets"] == ["log10_k3"] for b in blocks)
 scale_product = sum(any(c["name"] == "log10(k2*scale)" for c in b["coordinates"]) for b in blocks)
-k2_held = sum(any(h["name"] == "log10_k2" and "conditional on log10_scale" in h["reason"]
-                  for h in b["held"]) for b in blocks)
+k2_conditional_product = sum(any(c["name"] == "log10(k2*scale)" and "conditional_on" in c["from"]
+                                 for c in b["combinations"]) for b in blocks)
 top = dr["ranking"][0]
 gains = ranking["ds_gain_per_target"]
 print(f"{len(blocks)} blocks; {combined} design on log10(k1/k_1); {k3_target} target k3 alone; "
@@ -251,8 +251,9 @@ print(f"{len(blocks)} blocks; {combined} design on log10(k1/k_1); {k3_target} ta
 S.claim("temperatures designed at (one block each)", len(blocks), 3, 3)
 S.claim("blocks that design on log10(k1/k_1) as one coordinate", combined, 3, 3)
 S.claim("blocks whose only Ds target is k3", k3_target, 3, 3)
-S.claim("blocks designing on log10(k2*scale), where the anchor fitted the scale", scale_product, 1, 1)
-S.claim("blocks holding k2 as conditional on the anchor's scale", k2_held, 2, 2)
+S.claim("blocks designing on log10(k2*scale)", scale_product, 3, 3)
+S.claim("blocks where that product comes from k2 recorded conditional on the held scale",
+        k2_conditional_product, 2, 2)
 S.claim("candidates scored against a run at another temperature", mismatched, 0, 0)
 S.claim("Ds gain per target of the top-ranked candidate", top["ds_gain_per_target"], 1.7, 1.85)
 S.claim("lowest Ds gain per target in the ranking", gains.min(), 1.45, 1.6)
