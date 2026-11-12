@@ -156,7 +156,8 @@ k2_error = pd.Series({run["label"]: dict(zip(run["constants"], run["log10_k"]))[
                       - truth["per_temperature"][f"{run['temperature_K']:.0f}"]["log10_constants"]["k2"]
                       for run in report["runs"]})
 print(f"worst R2 {worst_r2:.4f}; largest error in log10 K1 {err_K1:.3f}, "
-      f"in log10 (k2 x scale) {err_k2S:.3f}; at most {most_identifiable} of 6 identifiable")
+      f"in log10 (k2 x scale) {err_k2S:.3f}; {most_identifiable} of 6 constants identifiable "
+      "in any run")
 print(f"the anchor's scale is {scale_error:+.2f} decades from the true one; "
       f"k2 is off by {k2_error.min():+.2f} to {k2_error.max():+.2f} decades")
 S.claim("worst R2 over the six runs", worst_r2, 0.98, 1.0)
