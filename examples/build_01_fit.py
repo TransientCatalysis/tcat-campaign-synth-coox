@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from tcat_campaign.notebook import Notebook
 
-nb = Notebook(__file__, "01_fit.ipynb", min_cells=20, min_markdown=9)
+nb = Notebook(__file__, "01_fit.ipynb", min_cells=24, min_markdown=12)
 
 nb.md("""
 # 1. From a data spoke to a fit you can check
@@ -266,7 +266,122 @@ it: it is conditional on the held scale, like every interval here that rests on 
 upstream number, and the record is where that assumption is written down.
 
 `k1` and `k_1` stay unresolved individually: no site count fixes a ratio the data never
-leaves. That is the reduction tool's subject, in notebook 2.
+leaves. The next section shows what the tool does with that ridge when it draws samples.
+""")
+
+nb.md("""
+## A ridge in the ensemble: hold the direction, not the parameters
+
+Every fit also writes an **ensemble**: 400 parameter vectors drawn from the fit's local
+(Laplace) covariance, for anyone who wants to push the uncertainty through a prediction.
+Drawing from that covariance needs care exactly where this mechanism is interesting.
+
+CO adsorption is fast. The data fix its equilibrium constant `K1 = k1/k_1` and nothing else
+about that step: raise `k1` and `k_1` together by any amount and the traces do not change.
+In the covariance that is a ridge. Along it each constant's standard error is thousands of
+decades, and across it `K1` is known to thousandths of a decade. A Gaussian draw along the
+ridge moves `k1` by thousands of decades, a value no rate constant has and no quadratic
+approximation describes, so the tool must not draw there.
+
+There are two ways to stop it, and only one is right:
+
+- **Hold the parameters.** Fix `k1` and `k_1` at their estimates in every draw. The
+  thousand-decade moves stop, but `K1` is now the same in every draw, so the quantity the
+  data determine best shows **no** spread. Every constant correlated with `K1` is drawn
+  conditional on it and comes out too narrow as well. An earlier version of `tcat-fit` did
+  this.
+- **Hold the direction.** Fix only the ridge, `k1 + k_1` in log space, and draw across it.
+  `K1` keeps its spread and the other constants keep theirs. `tcat-fit` does this now, and
+  records each ridge in the ensemble. `tcat-design` reads the same ridge the same way in
+  notebook 2, where it designs on `log10(k1/k_1)` as one coordinate.
+
+Below, the ensemble of the scale-held fit at 450 K is set against the fit's own covariance.
+""")
+
+nb.code("""
+import numpy as np
+
+ensemble = S.document(held, "ensemble.json")
+samples = pd.read_csv(S.path(held) / "samples.csv")
+run = held_report["runs"][0]                       # the anchor run the ensemble is drawn about
+cov = np.array(run["covariance"])
+names = ["log10_" + c for c in run["constants"]] + ["log10_scale"]
+pos = {n: i for i, n in enumerate(names)}
+K1_row = np.zeros(len(names)); K1_row[pos["log10_k1"]], K1_row[pos["log10_k_1"]] = 1.0, -1.0
+
+ridge = ensemble["identifiability"]["ridges"][0]
+print(f"ridge: {ridge['parameters']} -> drawn as {ridge['drawn']} "
+      f"(95% half-width {ridge['drawn_half_width_95']:.4f} decades)")
+print(f"held in every draw: {ensemble['identifiability']['not_sampled']}")
+
+K1_draws = samples["log10_k1"] - samples["log10_k_1"]
+sum_draws = samples["log10_k1"] + samples["log10_k_1"]
+spread = pd.DataFrame({
+    "sd in the ensemble": [K1_draws.std(), samples["log10_k1"].std(), samples["log10_k2"].std(),
+                           samples["log10_k3"].std(), sum_draws.std()],
+    "sd from the fit's covariance": [np.sqrt(K1_row @ cov @ K1_row),
+                                     np.sqrt(cov[pos["log10_k1"], pos["log10_k1"]]),
+                                     np.sqrt(cov[pos["log10_k2"], pos["log10_k2"]]),
+                                     np.sqrt(cov[pos["log10_k3"], pos["log10_k3"]]),
+                                     float("nan")],
+}, index=["log10 K1 = log10(k1/k_1)", "log10 k1 alone", "log10 k2", "log10 k3",
+          "log10(k1*k_1), the ridge"])
+spread
+""")
+
+nb.md("""
+Read the table row by row:
+
+- **`K1`** is drawn at the width the covariance gives it. This is the row the old
+  behaviour got wrong: its ensemble showed zero here.
+- **`k1` alone** moves only by `K1`'s spread, half of it on each constant. Its own
+  covariance entry is thousands of decades. Neither number is an interval for `k1`, and
+  the ensemble says so in `identifiability.ridges[].meaning`: `k1` alone is beyond the
+  linearisation.
+- **`k2`** is drawn at its full width. With `K1` frozen it came out an order of magnitude
+  too narrow, because `k2` is correlated with `K1`.
+- **`k3`** is drawn with less than its covariance entry. That is correct: part of that
+  entry runs along the ridge, which is held, and the draw keeps the part across it.
+- **The ridge** does not move at all. That is the held direction.
+
+The picture is `K1` across 400 draws, against the Gaussian the covariance implies, with the
+true value marked.
+""")
+
+nb.code("""
+true450 = truth["per_temperature"]["450"]["log10_constants"]
+K1_true = true450["k1"] - true450["k_1"]
+sd_K1 = np.sqrt(K1_row @ cov @ K1_row)
+K1_hat = run["log10_k"][run["constants"].index("k1")] - run["log10_k"][run["constants"].index("k_1")]
+grid = np.linspace(K1_hat - 4 * sd_K1, K1_hat + 4 * sd_K1, 200)
+fig, ax = plt.subplots(figsize=(6, 3.2))
+ax.hist(K1_draws, bins=30, density=True, color="0.75", label="ensemble draws")
+ax.plot(grid, np.exp(-0.5 * ((grid - K1_hat) / sd_K1) ** 2) / (sd_K1 * np.sqrt(2 * np.pi)),
+        color="C0", label="Gaussian from the covariance")
+ax.axvline(K1_true, color="C3", ls="--", label="truth")
+ax.set_xlabel("log10 K1 = log10(k1/k_1)"); ax.set_ylabel("density"); ax.legend(fontsize=8)
+fig.tight_layout()
+print(f"K1 estimate {K1_hat:.4f}, truth {K1_true:.4f}: {abs(K1_hat - K1_true) / sd_K1:.1f} sd apart")
+""")
+
+nb.code("""
+ratio_K1 = spread.iloc[0, 0] / spread.iloc[0, 1]
+ratio_k2 = spread.iloc[2, 0] / spread.iloc[2, 1]
+S.claim("ridges the ensemble holds as a direction", len(ensemble["identifiability"]["ridges"]), 1, 1)
+S.claim("ensemble sd of log10 K1 over its covariance sd", ratio_K1, 0.9, 1.1)
+S.claim("ensemble sd of log10 k2 over its covariance sd", ratio_k2, 0.9, 1.1)
+S.claim("ensemble sd of log10 K1 (decades)", spread.iloc[0, 0], 0.002, 0.008)
+S.claim("ensemble sd along the held ridge log10(k1*k_1) (decades)", spread.iloc[4, 0], 0.0, 1e-6)
+""")
+
+nb.md("""
+The general lesson reaches past this mechanism. "Unidentifiable" is a statement about a
+direction, not about a list of parameter names. Here `k1` and `k_1` are each
+unidentifiable, and the one combination of them that the data measure is the best-measured
+number in the fit. A tool that turns "these two are unidentifiable" into "freeze these two"
+throws that number away and quietly narrows everything correlated with it. The reduction
+tool in notebook 2 takes the same ridge as a modelling move: it equilibrates step 1, and
+`K1` becomes a parameter in its own right.
 """)
 
 nb.code("""

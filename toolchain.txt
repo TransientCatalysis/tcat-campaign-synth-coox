@@ -19,6 +19,6 @@ tcat-ingest @ git+https://github.com/TransientCatalysis/tcat-ingest.git@4857df69
 tcat-calibrate-ms[fit] @ git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@17ba2ddab1080e8767a32ad7d50ca7ceedb58773
 tcat-calibrate-ir @ git+https://github.com/TransientCatalysis/tcat-calibrate-ir.git@dd4f350c02ab9db52dc93ca85c01e1fb4ab6dc14
 tcat-peaks-ir @ git+https://github.com/TransientCatalysis/tcat-peaks-ir.git@ed083c9ef4c8d8e9b6afdebe56c19973de15c46e
-tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@58a90335be1354545eb3d6f0a6e62baff52c7c6c
+tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@00773b8f29de6f4b0107004ff4204d34c88a199a
 tcat-reduce[fit] @ git+https://github.com/TransientCatalysis/tcat-reduce.git@5b46c46589bff3c82f1456d6dde939223e42d401
 tcat-design @ git+https://github.com/TransientCatalysis/tcat-design.git@fa523a7bbd301c57ac4930430596752eef490a03
