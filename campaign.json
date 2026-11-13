@@ -49,7 +49,7 @@
       "name": "tcat-peaks-ir",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "b328085b"
+      "digest": "b62fb4ac"
     },
     {
       "name": "tcat-fit",
