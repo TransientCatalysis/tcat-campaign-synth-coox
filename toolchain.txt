@@ -3,22 +3,22 @@
 # exactly this, in CI and on your machine; the same tools are pinned by identity in
 # campaign.json's `spokes` (`tcat-campaign pin .` writes them from what is installed).
 #
-# Each line is a PEP 508 direct reference pinned to a COMMIT, so the install is the code
-# the committed notebooks ran on (pip rejects an extra in a `#egg=` fragment, hence
+# Each line is a PEP 508 direct reference pinned to a release TAG (discopt-mkm: a commit), so the
+# install is the code the committed notebooks ran on (pip rejects an extra in a `#egg=` fragment, hence
 # `name[extra] @ git+...`). Every repository here is public: no credential is needed.
 # discopt-mkm is third-party (MIT), also pinned to a commit: its current head needs
 # Python 3.12.
 discopt-mkm @ git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f
-tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@5377a79a544a91f399d9ead5f57ab7ddde76d397
-tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@b9b9fe9aec7ad538ce925104d170420836688a3c
-tcat-campaign-standard[notebook] @ git+https://github.com/TransientCatalysis/tcat-campaign-standard.git@167892ac0110c98eb5653923517ceadb5421de95
-tcat-kinetics[fit] @ git+https://github.com/TransientCatalysis/tcat-kinetics.git@a40f505bc3464986cba3ce27c8eda30ac127dd4b
-tcat-spectra[fit] @ git+https://github.com/TransientCatalysis/tcat-spectra.git@478677f497254813e4853fdc364df947f9f46005
-tcat-spec @ git+https://github.com/TransientCatalysis/tcat-spec.git@1382d85be4929a1abee755596603d07155e8b547
-tcat-ingest @ git+https://github.com/TransientCatalysis/tcat-ingest.git@4857df6956d8d23ffe905e79ebcc44a27218cf95
-tcat-calibrate-ms[fit] @ git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@17ba2ddab1080e8767a32ad7d50ca7ceedb58773
-tcat-calibrate-ir @ git+https://github.com/TransientCatalysis/tcat-calibrate-ir.git@2e1088f352a2cffaea9188b5fa09b46645f9af86
-tcat-peaks-ir @ git+https://github.com/TransientCatalysis/tcat-peaks-ir.git@e09a4c755d4adfcf65eb83fb7c025e2a8a3cbc79
-tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@00773b8f29de6f4b0107004ff4204d34c88a199a
-tcat-reduce[fit] @ git+https://github.com/TransientCatalysis/tcat-reduce.git@5b46c46589bff3c82f1456d6dde939223e42d401
-tcat-design @ git+https://github.com/TransientCatalysis/tcat-design.git@fa523a7bbd301c57ac4930430596752eef490a03
+tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@v0.13.0
+tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@v0.7.0
+tcat-campaign-standard[notebook] @ git+https://github.com/TransientCatalysis/tcat-campaign-standard.git@v0.5.0
+tcat-kinetics[fit] @ git+https://github.com/TransientCatalysis/tcat-kinetics.git@v0.2.0
+tcat-spectra[fit] @ git+https://github.com/TransientCatalysis/tcat-spectra.git@v0.2.0
+tcat-spec @ git+https://github.com/TransientCatalysis/tcat-spec.git@v0.2.0
+tcat-ingest @ git+https://github.com/TransientCatalysis/tcat-ingest.git@v0.2.0
+tcat-calibrate-ms[fit] @ git+https://github.com/TransientCatalysis/tcat-calibrate-ms.git@v0.2.0
+tcat-calibrate-ir @ git+https://github.com/TransientCatalysis/tcat-calibrate-ir.git@v0.2.0
+tcat-peaks-ir @ git+https://github.com/TransientCatalysis/tcat-peaks-ir.git@v0.2.0
+tcat-fit[fit] @ git+https://github.com/TransientCatalysis/tcat-fit.git@v0.2.0
+tcat-reduce[fit] @ git+https://github.com/TransientCatalysis/tcat-reduce.git@v0.2.0
+tcat-design @ git+https://github.com/TransientCatalysis/tcat-design.git@v0.3.0
