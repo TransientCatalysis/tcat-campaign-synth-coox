@@ -19,7 +19,7 @@
       "name": "tcat-spectra",
       "kind": "library",
       "version": "0.2.0",
-      "digest": "3eb53b45"
+      "digest": "42b3866b"
     },
     {
       "name": "tcat-spec",
@@ -43,13 +43,13 @@
       "name": "tcat-calibrate-ir",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "04034b2e"
+      "digest": "9177ebde"
     },
     {
       "name": "tcat-peaks-ir",
       "kind": "tool",
       "version": "0.2.0",
-      "digest": "df192088"
+      "digest": "b62fb4ac"
     },
     {
       "name": "tcat-fit",
