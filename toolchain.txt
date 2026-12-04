@@ -9,7 +9,7 @@
 # discopt-mkm is third-party (MIT), also pinned to a commit: its current head needs
 # Python 3.12.
 discopt-mkm @ git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f
-tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@v0.12.0
+tcat-data-standard @ git+https://github.com/TransientCatalysis/tcat-data-standard.git@v0.13.0
 tcat-tool-standard @ git+https://github.com/TransientCatalysis/tcat-tool-standard.git@v0.7.0
 tcat-campaign-standard[notebook] @ git+https://github.com/TransientCatalysis/tcat-campaign-standard.git@b0476f24644a0bdbe6f4f59e8dc053a8b9ecb746
 tcat-kinetics[fit] @ git+https://github.com/TransientCatalysis/tcat-kinetics.git@v0.2.0
